@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { accessLinkInputs } from '../../../testing/access-link-inputs';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ArrivalRow } from '../../../models/arrival.model';
 import { PageHarness } from '../../../testing/page-harness';
@@ -66,6 +67,7 @@ describe('FixPanelComponent', () => {
     expect(saved).toEqual([]);
     expect(el.textContent).toContain('Another staff member must record this consent because you just changed the contact details.');
     expect(el.querySelector('.fd-consent-yes')).not.toBeNull();
+    expect(el.querySelector('select, input[type=checkbox], #pn-basis, #pn-confirmed')).toBeNull(); // A-45: no basis select or override at the desk
   });
 
   it('"No" at the desk sends WITHDRAWN and points to the clinical team, with no send button and no new link', () => {
@@ -124,6 +126,7 @@ describe('FixPanelComponent', () => {
     f.detectChanges();
     const input = el.querySelector<HTMLInputElement>('app-access-link input')!;
     expect(input.value).toContain('/q/dev-fake-code-123');
+    expect(accessLinkInputs(f)).toEqual([{ kind: 'appointment', targetId: 79 }]);
     http.verify();
   });
 

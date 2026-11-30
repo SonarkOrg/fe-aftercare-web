@@ -130,7 +130,7 @@ export class ArrivalsComponent implements OnInit, OnDestroy {
   dupChip: ChipSpec = reasonChip('POSSIBLE_DUPLICATE')!;
   /** Rows a search result points at stay listed even when the box text does not match them. */
   private forced = new Set<number>();
-  private mismatch: { row: ArrivalRow | null } | null = null;
+  private mismatch: { row: ArrivalRow | null; patient: DeskPatient } | null = null;
   private inUseTarget: { patient: DeskPatient; row: ArrivalRow | null } | null = null;
   private cardTimer: ReturnType<typeof setTimeout> | null = null;
   private searchSub?: Subscription;
@@ -816,7 +816,7 @@ export class ArrivalsComponent implements OnInit, OnDestroy {
   }
 
   /** Sends the card to a file (no number on file yet), then notes the arrival when there is an appointment today. */
-  private attach(patient: DeskPatient, row: ArrivalRow | null, reason: SharedCardReason | null = null): void {
+  private attach(patient: DeskPatient, row: ArrivalRow | null, reason: SharedCardReason | null = null, confirmReplace = false): void {
     const nam = this.pendingCard?.nam;
     if (!nam || this.attaching) {
       return;
@@ -826,6 +826,9 @@ export class ArrivalsComponent implements OnInit, OnDestroy {
     const body: HealthCardRequest = { healthNumber: nam };
     if (reason) {
       body.sharedCardReason = reason;
+    }
+    if (confirmReplace) {
+      body.confirmReplace = true;
     }
     this.desk.setHealthCard(patient.id, body).pipe(finalize(() => (this.attaching = false))).subscribe({
       next: res => {
@@ -846,17 +849,17 @@ export class ArrivalsComponent implements OnInit, OnDestroy {
         this.recompute();
         this.refocus();
       },
-      error: err => this.onAttachError(err, patient, row)
+      error: err => this.onAttachError(err, patient, row, confirmReplace)
     });
   }
 
-  private onAttachError(err: { status?: number }, patient: DeskPatient, row: ArrivalRow | null): void {
+  private onAttachError(err: { status?: number }, patient: DeskPatient, row: ArrivalRow | null, afterReplace = false): void {
     const api = apiErrorOf(err);
     if (err?.status === 409 && api?.error === 'HEALTH_NUMBER_MISMATCH') {
       this.resetResultsKeepCard();
       this.searchKind = 'card';
       this.cardBanner = { kind: 'mismatch' };
-      this.mismatch = { row };
+      this.mismatch = { row, patient };
       this.recompute();
       this.refocus();
       return;
@@ -866,7 +869,7 @@ export class ArrivalsComponent implements OnInit, OnDestroy {
       this.searchKind = 'card';
       this.found = api.details?.candidates ?? [];
       this.inUseTarget = { patient, row };
-      this.cardBanner = { kind: 'inUse', underOne: this.isUnderOne(patient) };
+      this.cardBanner = { kind: 'inUse', underOne: this.isUnderOne(patient), afterReplace };
       this.recompute();
       this.refocus();
       return;
@@ -901,6 +904,29 @@ export class ArrivalsComponent implements OnInit, OnDestroy {
     if (this.inUseTarget) {
       this.attach(this.inUseTarget.patient, this.inUseTarget.row, reason);
     }
+  }
+
+  /**
+   * « Remplacer le numéro » (DESK-01): only a click gets here, never Enter (a scanner sends Enter). The number is still in memory
+   * (2 min); when it is gone nothing is sent. The same attach path, with the confirmation in the body.
+   */
+  replaceNumber(): void {
+    const m = this.mismatch;
+    if (!m || !this.pendingCard) {
+      return;
+    }
+    this.attach(m.patient, m.row, null, true);
+  }
+
+  /** « Annuler » on the mismatch question: the same as Escape, the number leaves memory and the box keeps the focus. */
+  cancelCard(): void {
+    this.cardHint = false;
+    this.noCardRole = false;
+    this.rateText = null;
+    this.dropPending();
+    this.resetResults();
+    this.clearBox();
+    this.refocus();
   }
 
   /** « Noter l'arrivée sans la carte »: the arrival alone; the card is not touched. */
@@ -1442,12 +1468,7 @@ export class ArrivalsComponent implements OnInit, OnDestroy {
       this.panel = null;
       this.refocus();
     } else {
-      this.cardHint = false;
-      this.noCardRole = false;
-      this.rateText = null;
-      this.dropPending();
-      this.resetResults();
-      this.clearBox();
+      this.cancelCard();
     }
   }
 

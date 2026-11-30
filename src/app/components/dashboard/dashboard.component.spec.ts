@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -7,10 +8,10 @@ import { environment } from '../../../environments/environment';
 import { AlertCountService } from '../../Services/AlertCount.service';
 import { SettingsService } from '../../Services/Settings.service';
 import { StaffAuth } from '../../auth/staff-auth';
-import { Patient } from '../../models/patient.model';
+import { PatientListItem } from '../../models/patient.model';
 import { AccessLinkComponent } from '../../shared/access-link/access-link.component';
 import { addDays, businessToday } from '../../shared/link.util';
-import { CLINIC, SEED_RULES, alertDto, missedAlert, appointment, checkInDto, followUp, providePermissions } from '../../testing/fixtures';
+import { CLINIC, JANE_ROW, SEED_RULES, alertDto, missedAlert, appointment, checkInDto, followUp, patientPage, providePermissions } from '../../testing/fixtures';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { DashboardComponent } from './dashboard.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
@@ -24,8 +25,8 @@ describe('DashboardComponent', () => {
   const today = businessToday();
   const tomorrow = addDays(today, 1);
 
-  const person = (id: number, firstName: string, lastName: string, fu = true): Patient => ({
-    id, firstName, lastName, email: 'x@example.com', phone: '555-0100', gender: 'female', address: { city: 'c', state: 's', zip: 'z' },
+  const person = (id: number, firstName: string, lastName: string, fu = true): PatientListItem => ({
+    ...JANE_ROW, id, firstName, lastName,
     activeFollowUp: fu ? followUp({ id: 10 + id, patientId: id, dischargeDate: addDays(today, -3), endDate: addDays(today, 4) }) : null
   });
   const patients = [person(1, 'Marie', 'Tremblay'), person(2, 'Jean', 'Roy'), person(3, 'Sophie', 'Lavoie', false)];
@@ -64,10 +65,12 @@ describe('DashboardComponent', () => {
   afterEach(() => http.verify());
 
   function flushFeeds(a = alerts, p = patients) {
-    http.expectOne(`${api}/patients`).flush(p);
     http.expectOne(r => r.url === `${api}/alerts`).flush(a);
     http.expectOne(r => r.url === `${api}/check-ins`).flush(checkIns);
     http.expectOne(r => r.url === `${api}/appointments`).flush(appts);
+    // the patients named by the feeds, then the ones with an active follow-up (never the bare /patients)
+    http.expectOne(r => r.url === `${api}/patients` && r.params.has('ids')).flush(patientPage(p, { size: 100 }));
+    http.expectOne(r => r.url === `${api}/patients` && r.params.get('activeFollowUp') === 'true').flush(patientPage(p.filter(x => x.activeFollowUp), { size: 100 }));
     http.match(`${api}/questionnaires/7`).forEach(r => r.flush({ id: 7, rules: SEED_RULES, questionnaire: {} }));
     fixture.detectChanges();
   }
@@ -212,29 +215,36 @@ describe('DashboardComponent', () => {
     http.expectOne(`${api}/appointments/11/access-code`).flush({ appointment: appts[1], accessCode: 'abc' });
     fixture.detectChanges();
     expect((el.querySelector('.attn[data-kind=missing] .access-link input') as HTMLInputElement).value).toContain('/q/abc');
+    expect(accessLinkInputs(fixture)).toEqual([{ kind: 'appointment', targetId: 11 }]);
   });
 
-  it('missed rows offer Call', () => {
+  it('missed rows have no Call item: the phone is not in the list any more, only Open patient', () => {
     init();
     openMenu('missed');
-    expect(el.querySelector('.row-menu a[href^="tel:"]')).not.toBeNull();
+    expect(el.querySelector('.row-menu .btn-call')).toBeNull();
+    expect(el.querySelector('.row-menu a[href^="tel:"]')).toBeNull();
+    expect(el.querySelector('.attn[data-kind=missed] .row-menu a')).not.toBeNull();
   });
 
-  it('missed rows of a patient without a phone offer no Call (never tel:undefined)', () => {
+  it('a patient with an active follow-up who sent no check-in and is in no feed still counts as missed yesterday', () => {
     fixture.detectChanges();
-    flushFeeds(alerts, patients.map(p => ({ ...p, phone: null })));
-    openMenu('missed');
-    expect(el.querySelector('.row-menu .btn-call')).toBeNull();
-    expect(el.innerHTML).not.toContain('tel:undefined');
-    expect(el.querySelector('.attn[data-kind=missed] .row-menu a')).not.toBeNull();
+    http.expectOne(r => r.url === `${api}/alerts`).flush([]);
+    http.expectOne(r => r.url === `${api}/check-ins`).flush([]);
+    http.expectOne(r => r.url === `${api}/appointments`).flush([]);
+    http.expectNone(r => r.url === `${api}/patients` && r.params.has('ids'));
+    http.expectOne(r => r.url === `${api}/patients` && r.params.get('activeFollowUp') === 'true').flush(patientPage([person(2, 'Jean', 'Roy')], { size: 100 }));
+    http.match(`${api}/questionnaires/7`).forEach(r => r.flush({ id: 7, rules: SEED_RULES, questionnaire: {} }));
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.attn[data-kind=missed]').length).toBe(1);
+    expect(el.querySelector('.attn[data-kind=missed]')!.textContent).toContain('Jean Roy');
   });
 
   it('shows the empty states when nothing needs attention', () => {
     fixture.detectChanges();
-    http.expectOne(`${api}/patients`).flush([person(3, 'Sophie', 'Lavoie', false)]);
     http.expectOne(r => r.url === `${api}/alerts`).flush([]);
     http.expectOne(r => r.url === `${api}/check-ins`).flush([]);
     http.expectOne(r => r.url === `${api}/appointments`).flush([]);
+    http.expectOne(r => r.url === `${api}/patients` && r.params.get('activeFollowUp') === 'true').flush(patientPage([]));
     fixture.detectChanges();
     expect(el.textContent).toContain('Nothing needs attention');
     expect(el.textContent).toContain('No open high alerts, reviews, missing questionnaires or missed check-ins.');
@@ -245,7 +255,7 @@ describe('DashboardComponent', () => {
 
   it('a failed load shows the error and Retry, and NO "empty" claims', () => {
     fixture.detectChanges();
-    http.expectOne(`${api}/patients`).flush('boom', { status: 500, statusText: 'Server Error' });
+    http.expectOne(r => r.url === `${api}/alerts`).flush('boom', { status: 500, statusText: 'Server Error' });
     http.match(() => true);
     fixture.detectChanges();
     expect(el.textContent).toContain('Could not load the dashboard.');

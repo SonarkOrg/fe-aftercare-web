@@ -17,6 +17,7 @@
       <div class="msg" [class.msg--me]="m.sender === 'STAFF'" *ngFor="let m of g.items">
         <p class="msg__body">{{ m.body }}</p>
         <p class="msg__meta">{{ time(m) }} · {{ who(m) }}<ng-container *ngIf="m.sender === 'STAFF' && m.readByPatientAt"> · {{ 'thread.seen' | t }}</ng-container></p>
+        <p class="msg__meta msg__ctx" *ngIf="contextLabel(m) as ctx">{{ ctx }}</p>
       </div>
     </ng-container>
   </div>
@@ -24,6 +25,13 @@
   <div class="composer" *appCan="'CLINICAL_WRITE'">
     <div class="banner banner--info" role="status" *ngIf="!open"><span class="banner__glyph" aria-hidden="true">ℹ</span><span>{{ closedText }}</span></div>
     <div class="banner banner--error" role="alert" *ngIf="sendError"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ sendError }}</span></div>
+    <div class="form-group msg-context" *ngIf="showPicker">
+      <label [attr.for]="'msg-context-' + patientId + variant">{{ 'messages.context.pick' | t }}</label>
+      <select class="select" [id]="'msg-context-' + patientId + variant" [(ngModel)]="chosen" [disabled]="!open" aria-describedby="msg-context-note">
+        <option *ngFor="let c of openContexts" [value]="key(c)">{{ label(c) }}</option>
+      </select>
+      <span id="msg-context-note" class="helper-line msg-context-note">{{ 'messages.context.patientSees' | t }}</span>
+    </div>
     <div class="form-group">
       <label [attr.for]="'msg-body-' + patientId + variant">{{ 'thread.composer.label' | t }}</label>
       <textarea [id]="'msg-body-' + patientId + variant" rows="3" maxlength="2000" [disabled]="!open" [(ngModel)]="draft" (keydown)="onKey($event)" aria-describedby="msg-hint"></textarea>

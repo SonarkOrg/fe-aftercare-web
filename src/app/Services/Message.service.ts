@@ -27,8 +27,9 @@ export class MessageService {
     return this.http.get<Thread>(`${this.base}/patients/${patientId}/messages`, { params });
   }
 
-  send(patientId: number, body: string): Observable<Message> {
-    return this.http.post<Message>(`${this.base}/patients/${patientId}/messages`, { body });
+  /** `context` is optional: without it the API uses the newest open follow-up or appointment (A-44). */
+  send(patientId: number, body: string, context?: { followUpId?: number; appointmentId?: number }): Observable<Message> {
+    return this.http.post<Message>(`${this.base}/patients/${patientId}/messages`, { body, ...context });
   }
 
   markRead(patientId: number, upToId: number): Observable<void> {

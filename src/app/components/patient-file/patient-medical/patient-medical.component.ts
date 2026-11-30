@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Outpu
 import { PatientDeskService } from '../../../Services/PatientDesk.service';
 import { PatientFileService } from '../../../Services/PatientFile.service';
 import { StaffService } from '../../../Services/Staff.service';
-import { ApiErrorsService } from '../../../i18n/api-errors';
+import { ApiErrorsService, REVEAL_LIMIT_MESSAGE } from '../../../i18n/api-errors';
 import { enumKey } from '../../../i18n/enum-key';
 import { fmtDate, fmtNum } from '../../../i18n/format';
 import { I18nService } from '../../../i18n/i18n.service';
@@ -196,7 +196,7 @@ export class PatientMedicalComponent implements OnChanges, OnDestroy {
       },
       error: err => {
         this.revealBusy = false;
-        this.revealError = this.errors.text(err, 'pf.medical.error.reveal');
+        this.revealError = this.errors.retryText(err, 'error.code.RATE_LIMITED.reveal', 'pf.medical.error.reveal', REVEAL_LIMIT_MESSAGE);
       }
     });
   }

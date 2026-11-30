@@ -111,7 +111,6 @@
                         <a role="menuitem" class="row-menu__item" [routerLink]="it.link">{{ 'dashboard.menu.open' | t }}</a>
                       </ng-container>
                       <ng-container *ngSwitchCase="'missed'">
-                        <a role="menuitem" class="row-menu__item btn-call" *ngIf="it.phone" [attr.href]="'tel:' + it.phone">{{ 'dashboard.menu.call' | t }}</a>
                         <a role="menuitem" class="row-menu__item" [routerLink]="it.link">{{ 'dashboard.menu.openPatient' | t }}</a>
                       </ng-container>
                     </ng-container>
@@ -119,7 +118,7 @@
                 </span>
               </span>
             </div>
-            <app-access-link *ngIf="it.appt && codes[it.appt.id]" [code]="codes[it.appt.id]"></app-access-link>
+            <app-access-link *ngIf="it.appt && codes[it.appt.id]" [code]="codes[it.appt.id]" kind="appointment" [targetId]="it.appt.id"></app-access-link>
           </li>
         </ul>
         <div class="card__foot" *ngIf="items.length > limit">

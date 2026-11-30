@@ -144,6 +144,6 @@
         <button type="button" class="btn btn--ghost btn--sm btn-undo-arrival" [id]="'undo-arrival-' + a.id" *ngIf="canUndoArrival(a)" [disabled]="isBusy(a)" (click)="undoArrival(a)"><app-icon name="undo" [size]="16"></app-icon>{{ 'appts.undoArrival' | t }}</button>
       </ng-container>
     </div>
-    <app-access-link class="arow__link" *ngIf="codes[a.id]" [code]="codes[a.id]"></app-access-link>
+    <app-access-link class="arow__link" *ngIf="codes[a.id]" [code]="codes[a.id]" kind="appointment" [targetId]="a.id"></app-access-link>
   </article>
 </ng-template>

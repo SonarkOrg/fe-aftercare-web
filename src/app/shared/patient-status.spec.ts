@@ -1,6 +1,6 @@
 import { testT } from '../testing/i18n-testing.module';
 import { RuleJson } from '../models/questionnaire-definition.model';
-import { JANE, SEED_RULES, alertDto, appointment, checkInDto, followUp } from '../testing/fixtures';
+import { JANE_ROW, SEED_RULES, alertDto, appointment, checkInDto, followUp } from '../testing/fixtures';
 import {
   alertThreshold, buildRows, buildSeries, chartTodayDay, computeStatus, followUpDay, missedYesterday
 } from './patient-status';
@@ -138,7 +138,7 @@ describe('patient-status', () => {
   describe('buildRows', () => {
     const now = '2026-10-13T12:00:00';
     const base = (over = {}) => ({
-      patients: [{ ...JANE, id: 5, activeFollowUp: f }], alerts: [], checkIns: [], appointments: [],
+      patients: [{ ...JANE_ROW, id: 5, activeFollowUp: f }], alerts: [], checkIns: [], appointments: [],
       rules: new Map([[7, SEED_RULES]]), today, nowLocal: now, ...over
     });
 
@@ -158,7 +158,7 @@ describe('patient-status', () => {
       const [r] = buildRows(base({ checkIns: [ci('2026-10-05', { followUpId: 3, pain: 9 }), ci('2026-10-12', { id: 2, pain: 2 })] }));
       expect(r.lastCheckInDate).toBe('2026-10-12');
       expect(r.painSeries.length).toBe(1);
-      const [old] = buildRows(base({ checkIns: [ci('2026-10-05', { followUpId: 3 })], patients: [{ ...JANE, id: 5, activeFollowUp: null }] }));
+      const [old] = buildRows(base({ checkIns: [ci('2026-10-05', { followUpId: 3 })], patients: [{ ...JANE_ROW, id: 5, activeFollowUp: null }] }));
       expect(old.lastCheckInDate).toBe('2026-10-05');
       expect(old.status).toBe('INACTIVE');
     });

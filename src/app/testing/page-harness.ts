@@ -45,7 +45,7 @@ export function respond(url: string, method: string): unknown {
   }
   const routes: [RegExp, unknown][] = [
     [/^\/me$/, F.me('ADMIN')],
-    [/^\/patients$/, [F.JANE, { ...F.JANE, id: 6, firstName: 'Luc', lastName: 'Roy', activeFollowUp: null }]],
+    [/^\/patients$/, F.patientPage([F.JANE_ROW, { ...F.JANE_ROW, id: 6, firstName: 'Luc', lastName: 'Roy', activeFollowUp: null }])],
     [/^\/patients\/duplicate-flags$/, [{ id: 1, a: F.deskPatient(), b: F.deskPatient({ id: 15, firstName: 'Marie-Ève' }), flaggedAt: '2026-10-14T13:00:00Z', flaggedByName: 'Dev Reception' }]],
     [/^\/patients\/\d+$/, F.JANE],
     [/^\/patients\/\d+\/medical$/, F.medical()],

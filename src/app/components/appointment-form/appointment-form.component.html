@@ -5,7 +5,7 @@
   </section>
   <section *ngIf="created as c" class="card created">
     <p>{{ 'apptForm.created' | t }}</p>
-    <app-access-link *ngIf="c.accessCode" [code]="c.accessCode"></app-access-link>
+    <app-access-link *ngIf="c.accessCode" [code]="c.accessCode" kind="appointment" [targetId]="c.appointment.id"></app-access-link>
     <!-- no plaintext code without CLINICAL_READ (A-44): reception sends the link instead of copying it -->
     <app-send-link *ngIf="!c.accessCode && c.appointment.questionnaireDefinitionId !== null" id="created-send-link" kind="appointment"
                    [targetId]="c.appointment.id" [patientId]="c.appointment.patientId" (sent)="onLinkSent(c.appointment.patientId)"></app-send-link>
@@ -16,12 +16,27 @@
 
   <form *ngIf="!created && loaded" class="card" (ngSubmit)="submit()">
     <div class="grid-form form-2col">
-      <div class="form-group span-2">
+      <div class="form-group span-2 combo">
         <label for="ap-patient">{{ 'common.patient' | t }}</label>
-        <select id="ap-patient" name="patientId" [(ngModel)]="patientId" (ngModelChange)="patientChanged()" [disabled]="editId !== null" required>
-          <option [ngValue]="null" disabled>{{ 'apptForm.selectPatient' | t }}</option>
-          <option *ngFor="let p of patients" [ngValue]="p.id">{{ p.firstName }} {{ p.lastName }}</option>
-        </select>
+        <input id="ap-patient" name="patientSearch" type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
+               aria-controls="ap-patient-list" [attr.aria-expanded]="listOpen" [attr.aria-activedescendant]="activeDescendant"
+               [attr.aria-describedby]="searchState ? 'ap-patient-status' : null" [placeholder]="'apptForm.patient.typeahead' | t"
+               [ngModel]="patientQuery" (ngModelChange)="onQuery($event)" (keydown)="onKey($event)" (blur)="listOpen = false"
+               [disabled]="editId !== null" [required]="patientId === null">
+        <ul id="ap-patient-list" class="combo__list" role="listbox" [attr.aria-label]="'common.patient' | t" *ngIf="listOpen">
+          <li *ngFor="let p of results; let i = index" role="option" class="combo__option" [id]="optionId(i)" [attr.aria-selected]="i === activeIdx"
+              [class.is-active]="i === activeIdx" (mousedown)="$event.preventDefault(); choose(p)">
+            <span class="combo__name">{{ p.firstName }} {{ p.lastName }}</span>
+            <span class="combo__dob" *ngIf="p.dateOfBirth">{{ p.dateOfBirth | tzDate:'date' }}</span>
+          </li>
+        </ul>
+        <p id="ap-patient-status" class="muted combo__status" role="status" [class.sr-only]="searchState === 'found'">
+          <ng-container [ngSwitch]="searchState">
+            <ng-container *ngSwitchCase="'min'">{{ 'apptForm.patient.searchMin' | t }}</ng-container>
+            <ng-container *ngSwitchCase="'none'">{{ 'apptForm.patient.noResult' | t }}</ng-container>
+            <ng-container *ngSwitchCase="'found'">{{ 'apptForm.patient.results' | t:{ count: results.length } }}</ng-container>
+          </ng-container>
+        </p>
       </div>
       <fieldset class="radio-group span-2 consent-group" id="ap-consent" *ngIf="askConsent">
         <legend>{{ 'appts.form.consent.legend' | t }}</legend>

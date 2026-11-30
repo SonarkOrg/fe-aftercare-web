@@ -12,7 +12,6 @@ import { staffAuthProviders } from './auth/staff-auth.providers';
 import { ForbiddenInterceptor } from './auth/forbidden.interceptor';
 import { StaffAuthInterceptor } from './auth/staff-auth.interceptor';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
-import { PatientsComponent } from './components/patients/patients.component';
 import { ShellComponent } from './shell/shell.component';
 import { FooterComponent } from './shared/footer/footer.component';
 import { HomeComponent } from './components/home/home.component';
@@ -23,7 +22,6 @@ import { HomeComponent } from './components/home/home.component';
     LoginComponent,
     ShellComponent,
     DashboardComponent,
-    PatientsComponent,
     FooterComponent,
     HomeComponent
   ],

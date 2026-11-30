@@ -61,6 +61,14 @@ describe('PatientDeskService', () => {
     req.flush({ patient: deskPatient(), warnings: [] });
   });
 
+  it('setHealthCard sends confirmReplace in the body when the caller sets it', () => {
+    const body = { healthNumber: 'ZZZZ00000000', confirmReplace: true };
+    service.setHealthCard(12, body).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/patients/12/health-card`);
+    expect(req.request.body).toEqual(body);
+    req.flush({ card: { onFile: true, expiry: null, status: 'UNKNOWN', seenAt: null, expirySource: 'STAFF' }, warnings: [] });
+  });
+
   it('setHealthCard PUTs to /patients/{id}/health-card', () => {
     const body = { cardExpiry: '2027-03', seen: true };
     service.setHealthCard(12, body).subscribe();

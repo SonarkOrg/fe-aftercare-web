@@ -41,13 +41,14 @@ import { ChipSpec, appointmentChip, patientStatusChip, reasonChip, severityChip,
 import { ThresholdState } from '../../shared/trend-chart/trend-chart.component';
 import { PageTitleService } from '../../shell/page-title.service';
 
-export type ProfileTab = 'overview' | 'medical' | 'contacts' | 'timeline' | 'documents' | 'messages' | 'checkins' | 'alerts' | 'appointments' | 'audit';
-const TABS: ProfileTab[] = ['overview', 'medical', 'contacts', 'timeline', 'documents', 'messages', 'checkins', 'alerts', 'appointments', 'audit'];
+export type ProfileTab = 'overview' | 'medical' | 'contacts' | 'timeline' | 'documents' | 'messages' | 'checkins' | 'alerts' | 'appointments' | 'communications' | 'audit';
+const TABS: ProfileTab[] = ['overview', 'medical', 'contacts', 'timeline', 'documents', 'messages', 'checkins', 'alerts', 'appointments', 'communications', 'audit'];
 
 /** What each tab needs. Tabs without an entry are always shown. */
 const TAB_PERMISSION: Partial<Record<ProfileTab, Permission>> = {
   contacts: 'PATIENT_READ', appointments: 'APPOINTMENT_READ', audit: 'AUDIT_READ',
-  medical: 'CLINICAL_READ', timeline: 'CLINICAL_READ', documents: 'CLINICAL_READ', messages: 'CLINICAL_READ', checkins: 'CLINICAL_READ', alerts: 'CLINICAL_READ'
+  medical: 'CLINICAL_READ', timeline: 'CLINICAL_READ', documents: 'CLINICAL_READ', messages: 'CLINICAL_READ', checkins: 'CLINICAL_READ', alerts: 'CLINICAL_READ',
+  communications: 'CLINICAL_READ' // PRIV-A-25: the art. 265 register of what left the clinic
 };
 
 export interface ChartSpec { linkId: string; label: TKey; unit: string; domain: [number, number] | 'auto'; points: SeriesPoint[]; threshold: number | null }
@@ -71,6 +72,8 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
   /** Result of « Révoquer le lien » (role=status). */
   linkNotice: string | null = null;
   accessCode: string | null = null;
+  /** The follow-up the shown code belongs to (a copy is reported against it, A-44). */
+  accessCodeFollowUpId: number | null = null;
   expanded = new Set<number>();
   defs: Record<number, FhirQuestionnaire> = {};
   relativeDay = relativeDay;
@@ -545,6 +548,7 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
 
   onEnrolled(res: FollowUpWithCode): void {
     this.accessCode = res.accessCode;
+    this.accessCodeFollowUpId = res.followUp.id;
     this.reload();
   }
 
@@ -556,6 +560,7 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
     this.followUpService.regenerateCode(f.id).subscribe({
       next: res => {
         this.accessCode = res.accessCode;
+        this.accessCodeFollowUpId = f.id;
         this.reload();
       },
       error: err => (this.actionError = this.errors.text(err, 'pd.error.regenerate'))
@@ -572,6 +577,7 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
     this.accessLinks.revokeFollowUp(f.id).subscribe({
       next: res => {
         this.accessCode = null;
+        this.accessCodeFollowUpId = null;
         this.linkNotice = this.i18n.t(res.revoked > 1 ? 'accessLink.revokedCount' : 'accessLink.revoked', { n: res.revoked });
       },
       error: err => (this.actionError = this.errors.text(err, 'pd.error.regenerate'))
@@ -586,6 +592,7 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
     this.followUpService.close(f.id).subscribe({
       next: () => {
         this.accessCode = null;
+        this.accessCodeFollowUpId = null;
         this.reload();
       },
       error: err => (this.actionError = this.errors.text(err, 'pd.error.close'))

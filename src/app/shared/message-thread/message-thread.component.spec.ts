@@ -66,6 +66,68 @@ describe('MessageThreadComponent', () => {
     await settle();
   };
 
+  describe('A-44 message context', () => {
+    const contexts = [
+      { kind: 'FOLLOW_UP' as const, id: 11, specialty: 'VISCERAL_SURGERY', scheduledAt: null, open: true },
+      { kind: 'APPOINTMENT' as const, id: 21, specialty: null, scheduledAt: '2026-11-14T15:00:00Z', open: true }
+    ];
+
+    it('labels each message with its follow-up, appointment or « No context » as plain text', async () => {
+      await load(thread({ contexts, items: [
+        message({ id: 1, followUpId: 11, readByStaffAt: 'x' }),
+        message({ id: 2, sender: 'STAFF', appointmentId: 21 }),
+        message({ id: 3, sender: 'STAFF' })
+      ] }));
+      const ctx = Array.from(el.querySelectorAll('.msg__ctx')).map(c => c.textContent!.trim());
+      expect(ctx).toEqual(['Follow-up — Visceral surgery', 'Appointment on 14 Nov', 'No context']);
+      expect(el.querySelector('.msg__ctx')!.getAttribute('style')).toBeNull();
+    });
+
+    it('one open context: no select, and the POST body is the text only', async () => {
+      await load(thread({ contexts: [contexts[0], { ...contexts[1], open: false }], items: [] }));
+      expect(el.querySelector('#msg-context-5embedded')).toBeNull();
+      await type('Bonjour');
+      q<HTMLButtonElement>('.msg-send').click();
+      const req = http.expectOne(`${api}/patients/5/messages`);
+      expect(req.request.body).toEqual({ body: 'Bonjour' });
+      req.flush(message({ id: 9, sender: 'STAFF' }));
+      await settle();
+    });
+
+    it('two open contexts: a select defaults to the first (newest) and the choice goes in the POST body', async () => {
+      await load(thread({ contexts, items: [] }));
+      const sel = q<HTMLSelectElement>('#msg-context-5embedded');
+      expect(el.querySelector('label[for="msg-context-5embedded"]')!.textContent).toContain('Send in');
+      expect(Array.from(sel.options).map(o => o.textContent!.trim())).toEqual(['Follow-up — Visceral surgery', 'Appointment on 14 Nov']);
+      expect(sel.value).toBe('FOLLOW_UP:11');
+      expect(q('.msg-context-note').textContent).toContain('only through the link');
+      sel.value = 'APPOINTMENT:21';
+      sel.dispatchEvent(new Event('change'));
+      await settle();
+      await type('Rappel');
+      q<HTMLButtonElement>('.msg-send').click();
+      const req = http.expectOne(`${api}/patients/5/messages`);
+      expect(req.request.body).toEqual({ body: 'Rappel', appointmentId: 21 });
+      req.flush(message({ id: 9, sender: 'STAFF', appointmentId: 21 }));
+      await settle();
+    });
+
+    it('two open contexts, default choice: the follow-up id is sent', async () => {
+      await load(thread({ contexts, items: [] }));
+      await type('Salut');
+      q<HTMLButtonElement>('.msg-send').click();
+      const req = http.expectOne(`${api}/patients/5/messages`);
+      expect(req.request.body).toEqual({ body: 'Salut', followUpId: 11 });
+      req.flush(message({ id: 9, sender: 'STAFF', followUpId: 11 }));
+      await settle();
+    });
+
+    it('shows nothing when the answer carries no contexts (old payload)', async () => {
+      await load(thread({ items: [message({ id: 1, readByStaffAt: 'x' })] }));
+      expect(el.querySelector('.msg__ctx')).toBeNull();
+    });
+  });
+
   it('renders staff bubbles right-aligned and patient bubbles left, with time, author and Seen', async () => {
     await load(thread({ items: [
       message({ id: 1, body: 'Hello', readByStaffAt: 'x' }),

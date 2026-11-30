@@ -9,11 +9,11 @@ import { ApiErrorsService } from '../../i18n/api-errors';
 import { collate, fmtClock, fmtDate } from '../../i18n/format';
 import { I18nService } from '../../i18n/i18n.service';
 import { TKey } from '../../i18n/i18n.types';
-import { Patient } from '../../models/patient.model';
-import { CareSnapshot, PatientRow, PatientStatus, SeriesPoint } from '../../shared/care.model';
+import { PatientListItem, PatientListQuery } from '../../models/patient.model';
+import { CareFeeds, PatientRow, PatientStatus, SeriesPoint } from '../../shared/care.model';
 import { addDays, businessToday, relativeDay } from '../../shared/link.util';
 import { STATUS_RANK } from '../../shared/patient-status';
-import { GLYPH, patientStatusChip } from '../../shared/status';
+import { GLYPH, contactChip, patientStatusChip } from '../../shared/status';
 
 export type StatusFilter = 'all' | 'critical' | 'attention' | 'stable' | 'inactive';
 export type SortKey = 'patient' | 'status' | 'followUp' | 'lastCheckIn' | 'pain' | 'alerts' | 'next';
@@ -63,6 +63,20 @@ function mayBeCardText(text: string): boolean {
 export class PatientsComponent implements OnInit, OnDestroy {
   rows: PatientRow[] = [];
   today = '';
+  /** Paging (PRIV-A-03): the directory is read 50 at a time, never whole. */
+  page = 0;
+  hasMore = false;
+  loadingMore = false;
+  private feeds: CareFeeds | null = null;
+  /** The search term the rows on screen answer ('' = the whole directory). */
+  loadedTerm = '';
+  private seq = 0;
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private started = false;
+  static readonly SEARCH_DEBOUNCE_MS = 300;
+  static readonly PAGE_SIZE = 50;
+  emailChip = contactChip('email');
+  phoneChip = contactChip('phone');
   loading = true;
   errorMessage: string | null = null;
   actionError: string | null = null;
@@ -122,16 +136,22 @@ export class PatientsComponent implements OnInit, OnDestroy {
       } else {
         this.query = raw;
       }
+      if (this.started) {
+        this.queueSearch();
+      }
       this.setDuplicatesView(q.get('duplicates') === '1' && this.permissions.can('PATIENT_READ'));
       if (q.get('add') === '1' && !this.drawerOpen) {
         this.openDrawer(null);
       }
     }));
+    this.loadedTerm = this.termToSend() ?? '';
+    this.started = true;
     this.load();
   }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
+    clearTimeout(this.searchTimer);
     this.dupRef?.destroy();
     this.drawerRef?.destroy();
     clearTimeout(this.noticeTimer);
@@ -139,18 +159,119 @@ export class PatientsComponent implements OnInit, OnDestroy {
     this.doc.body.classList.remove('drawer-open');
   }
 
+  private listQuery(page: number): PatientListQuery {
+    return { ...(this.loadedTerm ? { q: this.loadedTerm } : {}), page, size: PatientsComponent.PAGE_SIZE };
+  }
+
+  /** First page again (feeds included), for the term already on screen. */
   load(): void {
     this.errorMessage = null;
-    this.care.load().subscribe({
-      next: (s: CareSnapshot) => {
-        this.rows = s.rows;
-        this.today = s.today;
+    const seq = ++this.seq;
+    this.care.loadPage(this.listQuery(0)).subscribe({
+      next: r => {
+        if (seq !== this.seq) {
+          return;
+        }
+        this.feeds = r.feeds;
+        this.today = r.feeds.today;
+        this.rows = r.rows;
+        this.page = r.page;
+        this.hasMore = r.hasMore;
+        this.loadingMore = false;
         this.loading = false;
       },
       error: error => {
+        if (seq !== this.seq) {
+          return;
+        }
         this.loading = false;
         this.errorMessage = this.i18n.t('patients.error.load');
         console.error('Fetch patients error', error?.status);
+      }
+    });
+  }
+
+  /**
+   * What the server is asked for: '' (everything), the typed name, or null when nothing may be sent: text that looks like a
+   * health number never leaves the page, and one letter is too short.
+   */
+  private termToSend(): string | null {
+    const t = this.query.trim();
+    if (!t) {
+      return '';
+    }
+    if (mayBeCardText(t) || t.replace(/[^\p{L}\p{N}]/gu, '').length < 2) {
+      return null;
+    }
+    return t;
+  }
+
+  /** One character typed: say so instead of listing everything under a search box that seems to ignore it. */
+  get searchTooShort(): boolean {
+    const t = this.query.trim();
+    return t !== '' && !mayBeCardText(t) && this.termToSend() === null;
+  }
+
+  private queueSearch(): void {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.runSearch(), PatientsComponent.SEARCH_DEBOUNCE_MS);
+  }
+
+  private runSearch(): void {
+    const term = this.termToSend();
+    if (term === null || term === this.loadedTerm) {
+      return;
+    }
+    this.loadedTerm = term;
+    if (!this.feeds) {
+      this.load();
+      return;
+    }
+    const seq = ++this.seq;
+    this.errorMessage = null;
+    this.care.pageRows(this.feeds, this.listQuery(0)).subscribe({
+      next: r => {
+        if (seq === this.seq) {
+          this.rows = r.rows;
+          this.page = r.page;
+          this.hasMore = r.hasMore;
+          this.loadingMore = false;
+        }
+      },
+      error: error => {
+        if (seq === this.seq) {
+          this.errorMessage = this.i18n.t('patients.error.load');
+          console.error('Search patients error', error?.status);
+        }
+      }
+    });
+  }
+
+  /** « Show more »: the next page is appended to the rows already shown. */
+  more(): void {
+    if (!this.feeds || !this.hasMore || this.loadingMore) {
+      return;
+    }
+    const seq = this.seq;
+    this.loadingMore = true;
+    this.actionError = null;
+    this.care.pageRows(this.feeds, this.listQuery(this.page + 1)).subscribe({
+      next: r => {
+        if (seq !== this.seq) {
+          return;
+        }
+        const have = new Set(this.rows.map(x => x.patient.id));
+        this.rows = [...this.rows, ...r.rows.filter(x => !have.has(x.patient.id))];
+        this.page = r.page;
+        this.hasMore = r.hasMore;
+        this.loadingMore = false;
+      },
+      error: error => {
+        if (seq === this.seq) {
+          this.loadingMore = false;
+          this.actionError = this.i18n.t('patients.error.load');
+          console.error('Fetch more patients error', error?.status);
+        }
       }
     });
   }
@@ -163,21 +284,15 @@ export class PatientsComponent implements OnInit, OnDestroy {
   /* ---------- filtering and sorting ---------- */
 
   get activeCount(): number {
-    if (!this.clinical) {
+    if (!this.clinical || this.hasMore) {
       return 0;
     }
     return this.rows.filter(r => r.followUp?.status === 'ACTIVE').length;
   }
 
+  /** The rows on screen already answer the search (the server did the matching), so nothing more is filtered by name. */
   get searched(): PatientRow[] {
-    const q = normalizeText(this.query.trim());
-    if (!q) {
-      return this.rows;
-    }
-    return this.rows.filter(r => {
-      const p = r.patient;
-      return normalizeText(`${p.firstName} ${p.lastName}`).includes(q) || normalizeText(`${p.lastName} ${p.firstName}`).includes(q);
-    });
+    return this.rows;
   }
 
   count(key: StatusFilter): number {
@@ -254,6 +369,7 @@ export class PatientsComponent implements OnInit, OnDestroy {
     }
     this.cardHint = false;
     this.query = q;
+    this.queueSearch();
     if (mayBeCardText(q)) {
       // possibly a number being scanned or typed: filter, but leave the URL as it was (navigating would also re-read ?q=
       // into the box and empty it mid-scan, sending the remaining digits to the URL)
@@ -346,6 +462,8 @@ export class PatientsComponent implements OnInit, OnDestroy {
     this.query = '';
     this.cardHint = false;
     this.router.navigate([], { relativeTo: this.route, queryParams: { status: null, q: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    clearTimeout(this.searchTimer);
+    this.runSearch();
   }
 
   /** Choosing a key starts it in its natural direction: most open alerts first, everything else ascending. */
@@ -406,7 +524,7 @@ export class PatientsComponent implements OnInit, OnDestroy {
     return r.lastPain !== null && r.painThreshold !== null && r.lastPain >= r.painThreshold;
   }
 
-  deletePatient(p: Patient): void {
+  deletePatient(p: PatientListItem): void {
     if (!window.confirm(this.i18n.t('patients.confirmDelete', { name: `${p.firstName} ${p.lastName}` }))) {
       return;
     }

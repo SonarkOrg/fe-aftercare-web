@@ -58,11 +58,35 @@ describe('PatientService', () => {
     req.flush({ ...minimal, id: 2 });
   });
 
-  it('getPatientList should GET /patients', () => {
-    service.getPatientList().subscribe(list => expect(list.length).toBe(1));
-    const req = httpMock.expectOne(base);
+  it('list sends exactly q, page and size', () => {
+    service.list({ q: 'gag', page: 0, size: 50 }).subscribe(r => expect(r.items.length).toBe(0));
+    const req = httpMock.expectOne(r => r.url === base);
     expect(req.request.method).toBe('GET');
-    req.flush([patient]);
+    expect(req.request.urlWithParams).toBe(`${base}?q=gag&page=0&size=50`);
+    req.flush({ items: [], page: 0, size: 50, hasMore: false });
+  });
+
+  it('list by ids sends ids=1,2 and no q', () => {
+    service.list({ ids: [1, 2] }).subscribe();
+    const req = httpMock.expectOne(r => r.url === base);
+    expect(req.request.params.get('ids')).toBe('1,2');
+    expect(req.request.params.has('q')).toBeFalse();
+    req.flush({ items: [], page: 0, size: 100, hasMore: false });
+  });
+
+  it('list with activeFollowUp sends activeFollowUp=true', () => {
+    service.list({ activeFollowUp: true, page: 1, size: 100 }).subscribe();
+    const req = httpMock.expectOne(r => r.url === base);
+    expect(req.request.params.get('activeFollowUp')).toBe('true');
+    expect(req.request.params.get('page')).toBe('1');
+    req.flush({ items: [], page: 1, size: 100, hasMore: false });
+  });
+
+  it('list without parameters sends none', () => {
+    service.list({}).subscribe();
+    const req = httpMock.expectOne(r => r.url === base);
+    expect(req.request.params.keys().length).toBe(0);
+    req.flush({ items: [], page: 0, size: 50, hasMore: false });
   });
 
   it('getPatient should GET /patients/:id', () => {

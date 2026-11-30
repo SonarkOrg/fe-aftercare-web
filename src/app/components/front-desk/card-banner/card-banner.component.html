@@ -14,13 +14,17 @@
     <ng-container *ngSwitchCase="'none'"><strong>{{ 'fd.card.none' | t }}</strong></ng-container>
     <ng-container *ngSwitchCase="'mismatch'">
       <strong>{{ 'fd.card.mismatch' | t }}</strong>
-      <div class="btn-row"><button type="button" class="btn btn--secondary fd-note-without" [disabled]="busy" (click)="noteWithout.emit()">{{ 'fd.card.noteWithout' | t }}</button></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn--primary fd-replace-number" [disabled]="busy" (click)="replaceNumber.emit()">{{ 'fd.card.replace' | t }}</button>
+        <button type="button" class="btn btn--secondary fd-cancel-card" [disabled]="busy" (click)="cancelCard.emit()">{{ 'fd.card.cancel' | t }}</button>
+        <button type="button" class="btn btn--secondary fd-note-without" [disabled]="busy" (click)="noteWithout.emit()">{{ 'fd.card.noteWithout' | t }}</button>
+      </div>
     </ng-container>
     <ng-container *ngSwitchCase="'inUse'">
       <strong>{{ 'fd.card.inUse' | t }}</strong>
       <div class="btn-row">
-        <button type="button" class="btn btn--secondary fd-reason-infant" *ngIf="$any(state).underOne" [disabled]="busy" (click)="reason.emit('PARENT_CARD_CHILD_UNDER_1')">{{ 'fd.card.reasonInfant' | t }}</button>
-        <button type="button" class="btn btn--secondary fd-reason-other" *ngIf="clinical" [disabled]="busy" (click)="reason.emit('OTHER')">{{ 'fd.card.reasonOther' | t }}</button>
+        <button type="button" class="btn btn--secondary fd-reason-infant" *ngIf="reasonsOffered && $any(state).underOne" [disabled]="busy" (click)="reason.emit('PARENT_CARD_CHILD_UNDER_1')">{{ 'fd.card.reasonInfant' | t }}</button>
+        <button type="button" class="btn btn--secondary fd-reason-other" *ngIf="reasonsOffered && clinical" [disabled]="busy" (click)="reason.emit('OTHER')">{{ 'fd.card.reasonOther' | t }}</button>
       </div>
     </ng-container>
     <p class="fd-card-banner__help" *ngIf="mismatchBirth">{{ 'fd.card.birthMismatch' | t }}</p>

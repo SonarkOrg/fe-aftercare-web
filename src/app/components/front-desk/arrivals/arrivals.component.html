@@ -89,7 +89,7 @@
 
   <section class="card card--list fd-results" *ngIf="data && showResults && !locked" aria-live="polite">
     <app-card-banner *ngIf="cardBanner" [state]="cardBanner" [warnings]="cardWarnings" [clinical]="clinical" [busy]="attaching"
-                     (flagDuplicates)="flagChoices()" (noteWithout)="noteWithoutCard()" (reason)="onReason($event)"></app-card-banner>
+                     (flagDuplicates)="flagChoices()" (noteWithout)="noteWithoutCard()" (replaceNumber)="replaceNumber()" (cancelCard)="cancelCard()" (reason)="onReason($event)"></app-card-banner>
     <div class="card__head"><h2 class="card__title--sm">{{ 'fd.search.title' | t }} <span class="badge">{{ results.length }}</span></h2></div>
     <p class="fd-hint" role="status" *ngIf="searching">{{ 'fd.search.searching' | t }}</p>
     <p class="fd-hint" role="status" *ngIf="!searching && searchKind === 'text' && results.length === 0">{{ 'fd.search.none' | t }}</p>

@@ -85,8 +85,15 @@ export const API_MESSAGE_KEYS: Record<string, TKey> = {
   'INVALID_STATE|No questionnaire for this appointment': 'error.msg.noQuestionnaireAppt',
   'INVALID_STATE|Walk-in arrival cannot be undone; undo the walk-in': 'error.msg.walkInArrival',
   'RATE_LIMITED|Too many card lookups; search by name': 'error.msg.tooManyCardLookups',
-  'RATE_LIMITED|Too many searches; try again later': 'error.msg.tooManySearches'
+  'RATE_LIMITED|Too many searches; try again later': 'error.msg.tooManySearches',
+  // PRIV-A-05: staff rate limits
+  'RATE_LIMITED|Too many health number reveals; try again later': 'error.msg.tooManyReveals',
+  'RATE_LIMITED|Too many list requests; try again later': 'error.msg.tooManyLists',
+  'RATE_LIMITED|Too many denied requests; try again later': 'error.msg.tooManyDenied'
 };
+
+/** The backend's fixed message of the health-number reveal limiter (see `retryText`). */
+export const REVEAL_LIMIT_MESSAGE = 'Too many health number reveals; try again later';
 
 /** Exact `field|message` pairs. */
 export const FIELD_MESSAGE_KEYS: Record<string, TKey> = {
@@ -101,6 +108,8 @@ export const FIELD_MESSAGE_KEYS: Record<string, TKey> = {
   'checkInReminderTime|must be before the missed check-in cutoff': 'error.field.reminderBeforeCutoff',
   'contactConsent|cannot be reset to UNKNOWN': 'error.field.consentNoReset',
   'contactConsent|must be GRANTED or WITHDRAWN': 'error.field.consentChoice',
+  'regrantBasis|required after a contact change': 'error.field.regrantBasisRequired',
+  'confirmed|must be confirmed': 'error.field.confirmedRequired',
   'status|must be CANCELLED, COMPLETED or NO_SHOW': 'error.field.invalid',
   'resourceType|must be QuestionnaireResponse': 'error.field.invalid',
   'cardExpiry|must be YYYY-MM': 'error.field.cardExpiry',
@@ -114,12 +123,18 @@ export const FIELD_MESSAGE_KEYS: Record<string, TKey> = {
   'gender|is not collected by this clinic': 'error.field.notCollected',
   'address|is not collected by this clinic': 'error.field.notCollected',
   // PRIV-A-40: a privacy switch is turned on only with a decision reference
-  'decisionRef|is required to enable a privacy gate': 'error.field.decisionRequired'
+  'decisionRef|is required to enable a privacy gate': 'error.field.decisionRequired',
+  // PRIV-A-25: communications register
+  '*|must not contain a health number': 'error.field.looksLikeHealthNumber',
+  'natureDetail|is required when nature is OTHER': 'error.field.required',
+  'communicatedOn|must not be before 1900': 'error.field.dobMin',
+  'from|must not be after to': 'error.field.toBeforeFrom'
 };
 
 interface FieldPattern { re: RegExp; key: TKey; params: (m: RegExpExecArray) => Params }
 
 const FIELD_PATTERNS: FieldPattern[] = [
+  { re: /^the window must not exceed (\d+) days$/, key: 'error.field.rangeMax', params: m => ({ days: Number(m[1]) }) },
   { re: /^range must not exceed (\d+) days$/, key: 'error.field.rangeMax', params: m => ({ days: Number(m[1]) }) },
   { re: /^(must not be (blank|null|empty)|required)$/, key: 'error.field.required', params: () => ({}) },
   { re: /^size must be between (\d+) and (\d+)$/, key: 'error.field.maxLength', params: m => ({ max: Number(m[2]) }) },
@@ -187,6 +202,19 @@ export class ApiErrorsService {
       return this.i18n.t(byCode);
     }
     return this.i18n.t('error.withCode', { text: this.i18n.t(fallback), code: api.error });
+  }
+
+  /**
+   * Like `text`, but a RATE_LIMITED answer that carries `details.retryAfterSeconds` is shown through `waitKey`
+   * with `{n}` = the wait in whole minutes (at least 1); `onlyMessage` restricts that to one server message (one limiter). Anything else is translated as usual.
+   */
+  retryText(err: unknown, waitKey: TKey, fallback: TKey, onlyMessage?: string): string {
+    const api = apiErrorOf(err);
+    const seconds = api?.error === 'RATE_LIMITED' && (onlyMessage === undefined || api.message === onlyMessage) ? api.details?.retryAfterSeconds : undefined;
+    if (typeof seconds === 'number' && isFinite(seconds)) {
+      return this.i18n.t(waitKey, { n: Math.max(1, Math.ceil(seconds / 60)) });
+    }
+    return this.text(err, fallback);
   }
 
   /** A field-level validation message from `fieldErrors`. */

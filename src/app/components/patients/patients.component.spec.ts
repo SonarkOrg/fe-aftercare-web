@@ -10,9 +10,9 @@ import { StaffAuth } from '../../auth/staff-auth';
 import { ShellComponent } from '../../shell/shell.component';
 import { environment } from '../../../environments/environment';
 import { AccessRole } from '../../models/me.model';
-import { Patient } from '../../models/patient.model';
+import { PatientListItem } from '../../models/patient.model';
 import { addDays, businessToday } from '../../shared/link.util';
-import { SEED_RULES, alertDto, appointment, checkInDto, deskPatient, followUp, patientMatch, provideCollection, providePermissions } from '../../testing/fixtures';
+import { JANE_ROW, SEED_RULES, alertDto, appointment, checkInDto, deskPatient, followUp, patientMatch, patientPage, provideCollection, providePermissions } from '../../testing/fixtures';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { PatientsComponent } from './patients.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
@@ -27,9 +27,8 @@ describe('PatientsComponent', () => {
   const base = `${api}/patients`;
   const today = businessToday();
 
-  const person = (id: number, firstName: string, lastName: string, over: Partial<Patient> = {}): Patient => ({
-    id, firstName, lastName, email: `${firstName.toLowerCase()}@example.com`, phone: '555-0100', gender: 'female',
-    address: { city: 'Montréal', state: 'QC', zip: 'H1A' },
+  const person = (id: number, firstName: string, lastName: string, over: Partial<PatientListItem> = {}): PatientListItem => ({
+    ...JANE_ROW, id, firstName, lastName,
     activeFollowUp: followUp({ id: 10 + id, patientId: id, dischargeDate: addDays(today, -3), endDate: addDays(today, 4) }), ...over
   });
   const marie = person(1, 'Marie', 'Tremblay');
@@ -59,8 +58,11 @@ describe('PatientsComponent', () => {
     el = fixture.nativeElement;
   }
 
-  function flushFeeds(patients: Patient[] = [marie, jean, sophie]) {
-    http.expectOne(base).flush(patients);
+  /** The one list request of a load (first page, 50 rows, no q) or of a search. */
+  const listReq = (q?: string, page = 0) => http.expectOne(r => r.url === base && r.params.get('q') === (q ?? null) && r.params.get('page') === String(page));
+
+  function flushFeeds(patients: PatientListItem[] = [marie, jean, sophie], hasMore = false) {
+    listReq().flush(patientPage(patients, { hasMore }));
     http.expectOne(r => r.url === `${api}/alerts`).flush(patients.length ? alerts : []);
     http.expectOne(r => r.url === `${api}/check-ins`).flush(patients.length ? checkIns : []);
     http.expectOne(r => r.url === `${api}/appointments`).flush(
@@ -69,10 +71,10 @@ describe('PatientsComponent', () => {
     fixture.detectChanges();
   }
 
-  function init(patients?: Patient[]) {
+  function init(patients?: PatientListItem[], hasMore = false) {
     create();
     fixture.detectChanges();
-    flushFeeds(patients);
+    flushFeeds(patients, hasMore);
   }
 
   const tab = (key: string) => el.querySelector(`[data-filter=${key}]`) as HTMLButtonElement;
@@ -115,7 +117,7 @@ describe('PatientsComponent', () => {
     spyOn(console, 'error');
     create();
     fixture.detectChanges();
-    http.expectOne(base).flush('boom', { status: 500, statusText: 'Server Error' });
+    http.expectOne(r => r.url === base).flush('boom', { status: 500, statusText: 'Server Error' });
     http.match(() => true);
     fixture.detectChanges();
     expect(el.textContent).toContain('Could not load patients.');
@@ -138,33 +140,149 @@ describe('PatientsComponent', () => {
     expect(tab('all').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('search is case-insensitive and updates the tab counts', () => {
-    init();
-    component.setQuery('tremblay');
-    fixture.detectChanges();
-    expect(rows().length).toBe(1);
-    expect(tab('critical').getAttribute('aria-label')).toBe('Critical, 1');
-    expect(tab('inactive').getAttribute('aria-label')).toBe('Inactive, 0');
+  const SEARCH_WAIT = PatientsComponent.SEARCH_DEBOUNCE_MS + 50;
+  const waitFor = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+  describe('server paging and search (PRIV-A-03)', () => {
+    it('the first load asks page 0, size 50 and no q: never the whole list', () => {
+      init();
+      expect(rows().length).toBe(3);
+      http.expectNone(r => r.url === base && r.params.keys().length === 0);
+    });
+
+    it('typing « gag » asks ?q=gag&page=0&size=50 after 300 ms, and not before', async () => {
+      init();
+      component.setQuery('gag');
+      await waitFor(PatientsComponent.SEARCH_DEBOUNCE_MS - 150);
+      http.expectNone(r => r.url === base);
+      await waitFor(200);
+      const req = listReq('gag');
+      expect(req.request.urlWithParams).toBe(`${base}?q=gag&page=0&size=50`);
+      req.flush(patientPage([person(4, 'Zzz-Gagnon', 'Gag', { activeFollowUp: null })]));
+      fixture.detectChanges();
+      expect(rows().length).toBe(1);
+      expect(rows()[0].textContent).toContain('Zzz-Gagnon Gag');
+      expect(http.match(r => r.url === `${api}/alerts`).length).toBe(0); // the feeds are not asked again
+    });
+
+    it('the server decides who matches: rows are not filtered a second time by name in the browser', async () => {
+      init();
+      component.setQuery('zoe cote');
+      await waitFor(SEARCH_WAIT);
+      listReq('zoe cote').flush(patientPage([person(4, 'Zoé', 'Côté', { activeFollowUp: null })]));
+      fixture.detectChanges();
+      expect(rows().length).toBe(1);
+      expect(rows()[0].textContent).toContain('Zoé Côté');
+    });
+
+    it('a late answer for an older text is ignored', async () => {
+      init();
+      component.setQuery('ab');
+      await waitFor(SEARCH_WAIT);
+      const first = listReq('ab');
+      component.setQuery('abc');
+      await waitFor(SEARCH_WAIT);
+      const second = listReq('abc');
+      second.flush(patientPage([person(4, 'Zzz-Abc', 'Test', { activeFollowUp: null })]));
+      first.flush(patientPage([marie]));
+      fixture.detectChanges();
+      expect(rows().length).toBe(1);
+      expect(rows()[0].textContent).toContain('Zzz-Abc');
+    });
+
+    it('« Show more » asks page=1 and appends it; it disappears when hasMore is false', () => {
+      init([marie, jean], true);
+      const more = () => el.querySelector<HTMLButtonElement>('#patients-more');
+      expect(more()!.textContent).toContain('Show more');
+      expect(el.querySelector('.hero__sub')!.textContent).toBe('2 patients shown');
+      more()!.click();
+      const req = listReq(undefined, 1);
+      expect(req.request.params.get('size')).toBe('50');
+      req.flush(patientPage([sophie], { page: 1, hasMore: false }));
+      fixture.detectChanges();
+      expect(rows().length).toBe(3);
+      expect(more()).toBeNull();
+      expect(el.querySelector('.hero__sub')!.textContent).toBe('3 patients · 2 in active follow-up');
+      http.expectNone(r => r.url === `${api}/alerts`);
+    });
+
+    it('with more pages the hero and the screen-reader line do not claim a total', () => {
+      init([marie, jean], true);
+      expect(el.querySelector('.hero__sub')!.textContent).not.toContain('active follow-up');
+      expect(el.querySelector('[aria-live=polite].sr-only')!.textContent).toContain('more available');
+    });
+
+    it('a failed « Show more » keeps the rows and says so', () => {
+      spyOn(console, 'error');
+      init([marie, jean], true);
+      el.querySelector<HTMLButtonElement>('#patients-more')!.click();
+      listReq(undefined, 1).flush('boom', { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+      expect(rows().length).toBe(2);
+      expect(el.textContent).toContain('Could not load patients.');
+      expect(el.querySelector('#patients-more')).not.toBeNull();
+    });
+
+    it('one letter sends nothing and says « Type at least 2 letters »', async () => {
+      init();
+      component.setQuery('z');
+      await waitFor(SEARCH_WAIT);
+      fixture.detectChanges();
+      http.expectNone(r => r.url === base);
+      expect(el.querySelector('.search-min')!.textContent).toContain('Type at least 2 letters');
+      expect(rows().length).toBe(3);
+    });
+
+    it('a health-number-shaped term sends no request, whatever the separators', async () => {
+      init();
+      for (const t of ['TREM68541212', 'TREM 68 54 12 12', 'trem.6854.1212', 'TREM6']) {
+        component.setQuery(t);
+        await waitFor(SEARCH_WAIT);
+      }
+      http.expectNone(r => r.url === base);
+    });
+
+    it('a search with no result says « No matching patient » and Clear filters goes back to the whole list', async () => {
+      init();
+      component.setQuery('nobody');
+      await waitFor(SEARCH_WAIT);
+      listReq('nobody').flush(patientPage([]));
+      fixture.detectChanges();
+      expect(el.textContent).toContain('No matching patient');
+      expect(el.textContent).not.toContain('No patients yet.');
+      (Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Clear filters')) as HTMLButtonElement).click();
+      listReq().flush(patientPage([marie, jean, sophie]));
+      fixture.detectChanges();
+      expect(rows().length).toBe(3);
+    });
+
+    it('?q= in the address bar is the first request', async () => {
+      await router.navigateByUrl('/?q=tremblay');
+      create();
+      fixture.detectChanges();
+      listReq('tremblay').flush(patientPage([marie]));
+      http.expectOne(r => r.url === `${api}/alerts`).flush([]);
+      http.expectOne(r => r.url === `${api}/check-ins`).flush([]);
+      http.expectOne(r => r.url === `${api}/appointments`).flush([]);
+      http.match(`${api}/questionnaires/7`).forEach(r => r.flush({ id: 7, rules: SEED_RULES, questionnaire: {} }));
+      fixture.detectChanges();
+      expect(rows().length).toBe(1);
+    });
   });
 
-  it('search is accent-insensitive', () => {
-    init([person(4, 'Zoé', 'Côté')]);
-    component.setQuery('zoe cote');
-    fixture.detectChanges();
-    expect(rows().length).toBe(1);
-    component.setQuery('cote zoe');
-    fixture.detectChanges();
-    expect(rows().length).toBe(1);
-  });
-
-  it('shows the filtered empty state with Clear filters', () => {
-    init();
-    component.setQuery('nobody');
-    fixture.detectChanges();
-    expect(el.textContent).toContain('No patients match these filters.');
-    (Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Clear filters')) as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(rows().length).toBe(3);
+  describe('contact chips (no values in the list)', () => {
+    it('shows « E-mail on file » and « Phone on file » from hasEmail and hasPhone, never an address or number', () => {
+      init([person(4, 'Zzz-Test', 'Both', { hasEmail: true, hasPhone: true }), person(5, 'Zzz-Test', 'Mail', { hasEmail: true, hasPhone: false }), person(6, 'Zzz-Test', 'None', { hasEmail: false, hasPhone: false })]);
+      const by = (n: string) => rows().find(r => r.querySelector('.prow__name')!.textContent!.includes(n))!;
+      const sub = (n: string) => by(n).querySelector('.prow__contact')!;
+      expect(sub('Both').textContent).toContain('E-mail on file');
+      expect(sub('Both').textContent).toContain('Phone on file');
+      expect(sub('Mail').textContent).toContain('E-mail on file');
+      expect(sub('Mail').textContent).not.toContain('Phone on file');
+      expect(sub('None').textContent!.trim()).toBe('—');
+      expect(sub('Both').querySelectorAll('.chip__glyph').length).toBe(2);
+      expect(el.textContent).not.toMatch(/@|555/);
+    });
   });
 
   const sortSelect = () => el.querySelector('#sort-key') as HTMLSelectElement;
@@ -248,6 +366,8 @@ describe('PatientsComponent', () => {
     const urlWritten = async () => {
       await new Promise(r => setTimeout(r, PatientsComponent.URL_DEBOUNCE_MS + 50));
       await fixture.whenStable();
+      // a name also goes to the server (debounced): answer it so nothing stays open
+      http.match(r => r.url === base && r.params.has('q')).forEach(r => r.flush(patientPage([])));
     };
 
     it('is not written to ?q=, empties the box and shows the hint', async () => {
@@ -400,7 +520,7 @@ describe('PatientsComponent', () => {
 
   describe('a patient with no e-mail, phone, gender or address', () => {
     it('is listed with « — » instead of a blank or the word null', () => {
-      init([{ id: 8, firstName: 'Zzz-Test', lastName: 'Seul', email: null, phone: null, gender: null, address: null, activeFollowUp: null }]);
+      init([{ ...JANE_ROW, id: 8, firstName: 'Zzz-Test', lastName: 'Seul', hasEmail: false, hasPhone: false, activeFollowUp: null }]);
       const row = rows()[0];
       expect(row.textContent).toContain('Zzz-Test Seul');
       expect(row.querySelector('.row__sub')!.textContent!.trim()).toBe('—');
@@ -538,9 +658,8 @@ describe('PatientsComponent inside the shell (real typing)', () => {
   afterEach(() => http.verify());
 
   it('keeps every keystroke and focus in the search box while the URL updates; the page does not steal focus', async () => {
-    const people: Patient[] = ['Marie Tremblay', 'Jean Roy', 'Sophie Lavoie'].map((n, i) => ({
-      id: i + 1, firstName: n.split(' ')[0], lastName: n.split(' ')[1], email: 'x@example.com', phone: '555-0100', gender: 'female',
-      address: { city: 'c', state: 's', zip: 'z' },
+    const people: PatientListItem[] = ['Marie Tremblay', 'Jean Roy', 'Sophie Lavoie'].map((n, i) => ({
+      ...JANE_ROW, id: i + 1, firstName: n.split(' ')[0], lastName: n.split(' ')[1],
       activeFollowUp: followUp({ id: 20 + i, patientId: i + 1, dischargeDate: addDays(today, -2), endDate: addDays(today, 5) })
     }));
     const shell = TestBed.createComponent(ShellComponent);
@@ -549,7 +668,7 @@ describe('PatientsComponent inside the shell (real typing)', () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/patients');
     shell.detectChanges();
-    http.expectOne(`${api}/patients`).flush(people);
+    http.expectOne(r => r.url === `${api}/patients` && !r.params.has('q')).flush(patientPage(people));
     http.expectOne(r => r.url === `${api}/alerts` && r.params.keys().length === 0).flush([]);
     http.expectOne(r => r.url === `${api}/check-ins`).flush([]);
     http.expectOne(r => r.url === `${api}/appointments`).flush([]);
@@ -572,6 +691,12 @@ describe('PatientsComponent inside the shell (real typing)', () => {
     }
     expect(router.url).toBe('/patients?q=roy');
     expect(mainFocus).not.toHaveBeenCalled();
+    // the debounced searches ('ro' while typing, then 'roy') went to the server; only the last answer counts
+    const searches = http.match(r => r.url === `${api}/patients` && r.params.has('q'));
+    expect(searches.length).toBeGreaterThan(0);
+    expect(searches[searches.length - 1].request.params.get('q')).toBe('roy');
+    searches.forEach(r => r.flush(patientPage([people[1]])));
+    shell.detectChanges();
     expect(shell.nativeElement.querySelectorAll('li.prow').length).toBe(1);
     http.expectNone(r => r.url === `${api}/alerts`); // no alert-count refetch per keystroke
     shell.nativeElement.remove();
@@ -585,9 +710,8 @@ describe('PatientsComponent by access role', () => {
   let http: HttpTestingController;
   let el: HTMLElement;
 
-  const plain = (id: number, firstName: string, lastName: string): Patient => ({
-    id, firstName, lastName, email: `${firstName.toLowerCase()}@example.com`, phone: '555-0100', gender: 'female',
-    address: { city: 'Montréal', state: 'QC', zip: 'H1A' }, activeFollowUp: null, unresolvedAlertCount: null
+  const plain = (id: number, firstName: string, lastName: string): PatientListItem => ({
+    ...JANE_ROW, id, firstName, lastName, activeFollowUp: null, unresolvedAlertCount: null
   });
 
   async function setup(role: AccessRole) {
@@ -606,7 +730,7 @@ describe('PatientsComponent by access role', () => {
   describe('RECEPTION', () => {
     beforeEach(async () => {
       await setup('RECEPTION');
-      http.expectOne(`${api}/patients`).flush([plain(1, 'Marie', 'Tremblay'), plain(2, 'Jean', 'Roy')]);
+      http.expectOne(r => r.url === `${api}/patients`).flush(patientPage([plain(1, 'Marie', 'Tremblay'), plain(2, 'Jean', 'Roy')]));
       http.expectOne(r => r.url === `${api}/appointments`).flush([appointment({ id: 9, patientId: 1, scheduledAt: addDays(today, 1) + 'T10:30:00' })]);
       fixture.detectChanges();
     });
@@ -619,14 +743,14 @@ describe('PatientsComponent by access role', () => {
 
     it('hides the status, follow-up, last check-in and pain columns, the status filters and the alert sort', () => {
       expect(Array.from(el.querySelectorAll('.prow--head > span')).map(s => s.textContent!.trim().replace(/\s+/g, ' ')).filter(Boolean)).toEqual(['Patient', 'Next appointment']);
-      for (const sel of ['.prow__status', '.c-fu', '.c-last', '.c-pain', 'app-status-chip', '[data-filter]', 'app-trend-chart']) {
+      for (const sel of ['.prow__status', '.c-fu', '.c-last', '.c-pain', '.prow__id app-status-chip:not(.chip-email):not(.chip-phone)', '.prow__status app-status-chip', '[data-filter]', 'app-trend-chart']) {
         expect(el.querySelector(sel)).withContext(sel).toBeNull();
       }
       expect(Array.from(el.querySelectorAll<HTMLOptionElement>('#sort-key option')).map(o => o.textContent!.trim())).toEqual(['Name', 'Next appointment']);
       expect(el.querySelector('.hero__sub')!.textContent).toBe('2 patients');
     });
 
-    it('still shows name, e-mail and the next appointment, sorted by name', () => {
+    it('still shows name and the next appointment, sorted by name', () => {
       const names = Array.from(el.querySelectorAll('.prow__name')).map(n => n.textContent!.trim());
       expect(names).toEqual(['Jean Roy', 'Marie Tremblay']);
       expect(el.querySelectorAll('.prow:not(.prow--head) .c-next')[1].textContent).toContain('Pre op consult'); // Marie, second by name
@@ -647,7 +771,7 @@ describe('PatientsComponent by access role', () => {
   describe('NURSE', () => {
     it('shows the clinical columns but no Delete patient (ADMIN only)', async () => {
       await setup('NURSE');
-      http.expectOne(`${api}/patients`).flush([{ ...plain(1, 'Marie', 'Tremblay'), activeFollowUp: followUp({ id: 11, patientId: 1, dischargeDate: addDays(today, -3), endDate: addDays(today, 4) }), unresolvedAlertCount: 0 }]);
+      http.expectOne(r => r.url === `${api}/patients`).flush(patientPage([{ ...plain(1, 'Marie', 'Tremblay'), activeFollowUp: followUp({ id: 11, patientId: 1, dischargeDate: addDays(today, -3), endDate: addDays(today, 4) }), unresolvedAlertCount: 0 }]));
       http.expectOne(r => r.url === `${api}/alerts`).flush([]);
       http.expectOne(r => r.url === `${api}/check-ins`).flush([]);
       http.expectOne(r => r.url === `${api}/appointments`).flush([]);
@@ -663,7 +787,7 @@ describe('PatientsComponent by access role', () => {
   describe('ADMIN', () => {
     it('can delete a patient', async () => {
       await setup('ADMIN');
-      http.expectOne(`${api}/patients`).flush([{ ...plain(1, 'Marie', 'Tremblay'), unresolvedAlertCount: 0 }]);
+      http.expectOne(r => r.url === `${api}/patients`).flush(patientPage([{ ...plain(1, 'Marie', 'Tremblay'), unresolvedAlertCount: 0 }]));
       http.expectOne(r => r.url === `${api}/alerts`).flush([]);
       http.expectOne(r => r.url === `${api}/check-ins`).flush([]);
       http.expectOne(r => r.url === `${api}/appointments`).flush([]);

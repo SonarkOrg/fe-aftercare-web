@@ -5,11 +5,17 @@
     </div>
   </section>
 
-  <div class="tabs" role="tablist" [attr.aria-label]="'privacy.sections' | t">
-    <button type="button" role="tab" class="tab" id="ptab-log" aria-controls="ppanel-log" aria-selected="true" tabindex="0">{{ 'privacy.tab.log' | t }}</button>
+  <div class="tabs" role="tablist" [attr.aria-label]="'privacy.sections' | t" (keydown)="onTabKey($event)">
+    <button #tabBtn type="button" role="tab" class="tab" id="ptab-log" aria-controls="ppanel-log" [attr.aria-selected]="tab === 'log'" [attr.tabindex]="tab === 'log' ? 0 : -1" (click)="select('log')">{{ 'privacy.tab.log' | t }}</button>
+    <button #tabBtn type="button" role="tab" class="tab" id="ptab-register" aria-controls="ppanel-register" [attr.aria-selected]="tab === 'register'" [attr.tabindex]="tab === 'register' ? 0 : -1" (click)="select('register')">{{ 'privacy.tab.register' | t }}</button>
   </div>
 
-  <div class="tabpanel" id="ppanel-log" role="tabpanel" aria-labelledby="ptab-log" tabindex="0">
+  <div class="tabpanel" id="ppanel-log" role="tabpanel" aria-labelledby="ptab-log" tabindex="0" [hidden]="tab !== 'log'">
+    <app-security-signals></app-security-signals>
     <app-access-log></app-access-log>
+  </div>
+
+  <div class="tabpanel" id="ppanel-register" role="tabpanel" aria-labelledby="ptab-register" tabindex="0" [hidden]="tab !== 'register'">
+    <app-communications-register *ngIf="visited.has('register')"></app-communications-register>
   </div>
 </div>

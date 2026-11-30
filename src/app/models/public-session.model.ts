@@ -8,6 +8,8 @@ export interface PublicSession {
   submitted: boolean;
   questionnaire: FhirQuestionnaire;
   checkIn: { checkInDate: string; followUpEndDate: string } | null;
+  /** false when the link does not open the message thread (A-44); undefined on old payloads = true. */
+  messagesEnabled?: boolean;
   appointment: { type: AppointmentType; scheduledAt: string; durationMinutes: number; location: string | null } | null;
 }
 

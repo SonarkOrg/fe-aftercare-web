@@ -3,7 +3,7 @@ import type { Msg } from '../i18n/i18n.types';
 import { Alert } from '../models/alert.model';
 import { Appointment } from '../models/appointment.model';
 import { CheckIn, FollowUp } from '../models/follow-up.model';
-import { Patient } from '../models/patient.model';
+import { PatientListItem } from '../models/patient.model';
 import { RuleJson } from '../models/questionnaire-definition.model';
 import { PatientRow, PatientStatus, SeriesPoint } from './care.model';
 import { addDays, businessDateOf, daysBetween, initials } from './link.util';
@@ -126,7 +126,7 @@ export function buildSeries(f: FollowUp | null | undefined, checkIns: CheckIn[],
 }
 
 export interface BuildRowsInput {
-  patients: Patient[];
+  patients: PatientListItem[];
   alerts: Alert[];
   checkIns: CheckIn[];
   appointments: Appointment[];

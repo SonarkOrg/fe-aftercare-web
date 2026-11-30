@@ -81,7 +81,7 @@ export interface QuickPatientRequest {
 }
 export interface QuickPatientResponse { patient: DeskPatient; warnings: CardWarning[] }
 
-export interface HealthCardRequest { healthNumber?: string; cardExpiry?: string; seen?: boolean; sharedCardReason?: SharedCardReason | null }
+export interface HealthCardRequest { healthNumber?: string; cardExpiry?: string; seen?: boolean; sharedCardReason?: SharedCardReason | null; confirmReplace?: boolean }
 export interface HealthCardResponse { card: Card; warnings: CardWarning[] }
 
 export interface WalkInRequest {

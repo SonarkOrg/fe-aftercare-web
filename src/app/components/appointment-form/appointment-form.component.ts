@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { switchMap, tap } from 'rxjs';
 import { AppointmentService } from '../../Services/Appointment.service';
@@ -11,18 +11,30 @@ import { TKey } from '../../i18n/i18n.types';
 import { apiErrorOf } from '../../models/api-error.model';
 import { Appointment, AppointmentType, AppointmentWithCode } from '../../models/appointment.model';
 import { Specialty } from '../../models/follow-up.model';
-import { Patient } from '../../models/patient.model';
+import { PatientListItem } from '../../models/patient.model';
 import { businessToday } from '../../shared/link.util';
 
 @Component({
   selector: 'app-appointment-form',
   templateUrl: './appointment-form.component.html'
 })
-export class AppointmentFormComponent implements OnInit {
+export class AppointmentFormComponent implements OnInit, OnDestroy {
   editId: number | null = null;
   loaded = this.editId === null;
-  patients: Patient[] = [];
   patientId: number | null = null;
+  /** The chosen patient (one row of GET /patients): it carries the consent state the form asks about. */
+  selectedPatient: PatientListItem | null = null;
+  /** Type-ahead (PRIV-A-03): the box text, the open list and the highlighted option. */
+  patientQuery = '';
+  results: PatientListItem[] = [];
+  listOpen = false;
+  activeIdx = -1;
+  /** '' | 'min' | 'none' | 'found': what the status line under the box says. */
+  searchState: '' | 'min' | 'none' | 'found' = '';
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private seq = 0;
+  static readonly SEARCH_DEBOUNCE_MS = 300;
+  static readonly RESULTS = 10;
   type: AppointmentType = 'GENERAL_CONSULT';
   specialty: Specialty = 'VISCERAL_SURGERY';
   date = businessToday();
@@ -64,17 +76,126 @@ export class AppointmentFormComponent implements OnInit {
       });
     }
     const pid = this.route.snapshot.queryParamMap.get('patientId');
-    if (pid) {
+    if (pid && Number(pid) > 0) {
       this.patientId = Number(pid);
+      this.fetchSelected(this.patientId);
     }
-    this.patientService.getPatientList().subscribe({
-      next: list => (this.patients = list),
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.searchTimer);
+  }
+
+  /** The patient of a patient file link or of the appointment being edited: one row by id, never the directory. */
+  private fetchSelected(id: number): void {
+    this.patientService.list({ ids: [id], size: 100 }).subscribe({
+      next: res => {
+        const p = res.items.find(x => x.id === id) ?? null;
+        if (p && this.patientId === id) {
+          this.selectedPatient = p;
+          this.patientQuery = `${p.firstName} ${p.lastName}`;
+        }
+      },
       error: err => (this.error = this.errors.text(err, 'apptForm.error.loadPatients'))
     });
   }
 
-  get selectedPatient(): Patient | null {
-    return this.patients.find(p => p.id === this.patientId) ?? null;
+  /* ---------- patient type-ahead (accessible combobox) ---------- */
+
+  onQuery(text: string): void {
+    this.patientQuery = text;
+    if (this.patientId !== null) {
+      this.patientId = null;
+      this.selectedPatient = null;
+      this.patientChanged();
+    }
+    this.seq++;
+    clearTimeout(this.searchTimer);
+    this.listOpen = false;
+    this.results = [];
+    this.activeIdx = -1;
+    this.searchState = '';
+    this.searchTimer = setTimeout(() => this.search(), AppointmentFormComponent.SEARCH_DEBOUNCE_MS);
+  }
+
+  private search(): void {
+    const q = this.patientQuery.trim();
+    const letters = q.replace(/[^\p{L}\p{N}]/gu, '');
+    // text that looks like a health number never leaves the page
+    if (!q || /[a-z]{4}\d/i.test(letters)) {
+      return;
+    }
+    if (letters.length < 2) {
+      this.searchState = 'min';
+      return;
+    }
+    const seq = ++this.seq;
+    this.patientService.list({ q, page: 0, size: AppointmentFormComponent.RESULTS }).subscribe({
+      next: res => {
+        if (seq !== this.seq) {
+          return;
+        }
+        this.results = res.items;
+        this.listOpen = res.items.length > 0;
+        this.activeIdx = -1;
+        this.searchState = res.items.length ? 'found' : 'none';
+      },
+      error: err => {
+        if (seq === this.seq) {
+          this.error = this.errors.text(err, 'apptForm.error.loadPatients');
+        }
+      }
+    });
+  }
+
+  optionId(i: number): string {
+    return `ap-opt-${this.results[i].id}`;
+  }
+
+  get activeDescendant(): string | null {
+    return this.listOpen && this.activeIdx >= 0 ? this.optionId(this.activeIdx) : null;
+  }
+
+  onKey(e: KeyboardEvent): void {
+    const n = this.results.length;
+    switch (e.key) {
+      case 'ArrowDown':
+        if (n) {
+          e.preventDefault();
+          this.listOpen = true;
+          this.activeIdx = (this.activeIdx + 1) % n;
+        }
+        break;
+      case 'ArrowUp':
+        if (n && this.listOpen) {
+          e.preventDefault();
+          this.activeIdx = this.activeIdx <= 0 ? n - 1 : this.activeIdx - 1;
+        }
+        break;
+      case 'Enter':
+        if (this.listOpen && this.activeIdx >= 0) {
+          e.preventDefault(); // choosing must not submit the form
+          this.choose(this.results[this.activeIdx]);
+        }
+        break;
+      case 'Escape':
+        if (this.listOpen) {
+          e.preventDefault();
+          this.listOpen = false;
+          this.activeIdx = -1;
+        }
+        break;
+    }
+  }
+
+  choose(p: PatientListItem): void {
+    this.patientId = p.id;
+    this.selectedPatient = p;
+    this.patientQuery = `${p.firstName} ${p.lastName}`;
+    this.listOpen = false;
+    this.activeIdx = -1;
+    this.searchState = '';
+    this.patientChanged();
   }
 
   /** Only when creating, and only while the clinic does not know yet whether the patient accepts messages. */
@@ -100,6 +221,7 @@ export class AppointmentFormComponent implements OnInit {
   private fill(a: Appointment): void {
     this.loaded = true;
     this.patientId = a.patientId;
+    this.fetchSelected(a.patientId);
     this.type = a.type;
     this.specialty = a.specialty ?? this.specialty;
     this.date = a.scheduledAt.substring(0, 10);
@@ -164,7 +286,9 @@ export class AppointmentFormComponent implements OnInit {
 
   private consentRecorded(patientId: number, value: 'GRANTED' | 'WITHDRAWN'): void {
     this.consentSaved = true;
-    this.patients = this.patients.map(p => (p.id === patientId ? { ...p, contactConsent: value } : p));
+    if (this.selectedPatient?.id === patientId) {
+      this.selectedPatient = { ...this.selectedPatient, contactConsent: value };
+    }
   }
 
   private fail(err: unknown): void {

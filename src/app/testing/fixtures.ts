@@ -11,7 +11,7 @@ import { RetentionRun, RetentionSettings } from '../models/retention.model';
 import { Appointment, AppointmentDetail } from '../models/appointment.model';
 import { ArrivalRow, Arrivals, Card, DeskPatient, PatientMatch, PatientSearchResult } from '../models/arrival.model';
 import { CheckIn, FollowUp } from '../models/follow-up.model';
-import { Patient } from '../models/patient.model';
+import { Patient, PatientListItem } from '../models/patient.model';
 import { RuleJson } from '../models/questionnaire-definition.model';
 import { CareTeamMember, EmergencyContact, PatientMedical } from '../models/medical.model';
 import { Conversation, Message, PublicMessage, PublicThread, Thread } from '../models/message.model';
@@ -103,6 +103,16 @@ export const JANE: Patient = {
   id: 5, firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', phone: '555-0100', gender: 'female',
   address: { city: 'Springfield', state: 'IL', zip: '62701' }
 };
+
+/** One row of GET /patients: no e-mail, phone, gender or address (PRIV-A-03). */
+export const JANE_ROW: PatientListItem = {
+  id: 5, firstName: 'Jane', lastName: 'Doe', dateOfBirth: '1980-02-03', contactConsent: 'GRANTED', hasEmail: true, hasPhone: true,
+  activeFollowUp: null, unresolvedAlertCount: 0
+};
+
+export function patientPage(items: PatientListItem[], over: { page?: number; size?: number; hasMore?: boolean } = {}) {
+  return { items, page: over.page ?? 0, size: over.size ?? 50, hasMore: over.hasMore ?? false };
+}
 
 export function followUp(over: Partial<FollowUp> = {}): FollowUp {
   return {
@@ -218,7 +228,7 @@ export const SEED_RULES: RuleJson[] = [
 
 export const CLINIC: ClinicSettings = {
   name: 'Clinique Test', addressLine: '1 rue Principale', city: 'Montréal', province: 'QC', postalCode: 'H2X 1Y4', phone: '514-555-0100',
-  defaultLanguage: 'FR', notifySeverities: ['HIGH', 'MEDIUM'], updatedAt: null, updatedByName: null, collectGender: false, collectAddress: false
+  defaultLanguage: 'FR', notifySeverities: ['HIGH', 'MEDIUM'], updatedAt: null, updatedByName: null, collectGender: false, collectAddress: false, consentRegrantPolicy: 'SECOND_PERSON'
 };
 
 /** Gender and address are collected only when the clinic says so (PRIV-A-17): the forms read clinic$ from SettingsService. */
@@ -272,7 +282,7 @@ export function timelineItem(over: Partial<TimelineItem> = {}): TimelineItem {
 export function message(over: Partial<Message> = {}): Message {
   return {
     id: 1, patientId: 5, sender: 'PATIENT', senderName: null, body: 'Hello', sentAt: '2026-10-14T15:00:00Z',
-    readByStaffAt: null, readByPatientAt: null, ...over
+    readByStaffAt: null, readByPatientAt: null, followUpId: null, appointmentId: null, ...over
   };
 }
 

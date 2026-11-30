@@ -1,0 +1,48 @@
+<section class="card communications-register" aria-labelledby="cr-title">
+  <div class="card__header"><h2 id="cr-title" class="card__title--sm">{{ 'privacy.reg.title' | t }} <span class="badge" *ngIf="!loading && !errorMessage">{{ rows.length }}</span></h2></div>
+  <p class="helper-line"><span aria-hidden="true">ℹ</span> {{ 'privacy.reg.help' | t }}</p>
+
+  <form class="grid-form" (ngSubmit)="apply()" [attr.aria-label]="'privacy.reg.filterAria' | t">
+    <div class="form-group"><label for="cr-from">{{ 'reports.from' | t }}</label><input id="cr-from" name="from" type="date" [(ngModel)]="from"></div>
+    <div class="form-group"><label for="cr-to">{{ 'reports.to' | t }}</label><input id="cr-to" name="to" type="date" [(ngModel)]="to"></div>
+    <div class="btn-row span-2">
+      <button type="submit" class="btn btn--accent cr-apply">{{ 'reports.apply' | t }}</button>
+      <button type="button" class="btn btn--secondary cr-csv" [disabled]="csvBusy || loading || !!errorMessage" (click)="downloadCsv()">{{ (csvBusy ? 'privacy.reg.csvBusy' : 'privacy.reg.csv') | t }}</button>
+    </div>
+  </form>
+  <p class="helper-line cr-csv-help"><span aria-hidden="true">ℹ</span> {{ 'privacy.reg.csvHelp' | t }}</p>
+  <div class="field-error cr-filter-error" role="alert" *ngIf="filterError">{{ filterError }}</div>
+  <div class="banner banner--error cr-csv-error" role="alert" *ngIf="csvError"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ 'privacy.reg.csvError' | t }}</span></div>
+</section>
+
+<div class="banner banner--error" role="alert" *ngIf="errorMessage"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ errorMessage }} <button type="button" class="btn btn--ghost btn--sm cr-retry" (click)="load()">{{ 'common.retry' | t }}</button></span></div>
+<div *ngIf="loading" aria-busy="true"><span class="sr-only">{{ 'common.loading' | t }}</span><div class="skeleton skeleton--row"></div></div>
+<section class="table-card audit-table audit-table--stack" *ngIf="!loading && rows.length > 0">
+  <div class="table-scroll">
+    <table class="table">
+      <caption class="sr-only">{{ 'privacy.reg.title' | t }}</caption>
+      <thead><tr>
+        <th scope="col">{{ 'privacy.reg.col.date' | t }}</th><th scope="col">{{ 'common.patient' | t }}</th><th scope="col">{{ 'privacy.reg.col.nature' | t }}</th>
+        <th scope="col">{{ 'privacy.reg.col.recipient' | t }}</th><th scope="col">{{ 'privacy.reg.col.purpose' | t }}</th><th scope="col">{{ 'privacy.reg.col.justification' | t }}</th>
+        <th scope="col">{{ 'privacy.reg.col.recordedBy' | t }}</th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let r of rows">
+          <td class="num" [attr.data-label]="'privacy.reg.col.date' | t">{{ r.communicatedOn | tzDate:'date' }}</td>
+          <td class="al-actor" [attr.data-label]="'common.patient' | t">
+            <ng-container *ngIf="r.patientId !== null; else noPatient"><a *ngIf="canOpenFile; else nameOnly" class="patient-link" [routerLink]="['/patients', r.patientId]" [queryParams]="{ tab: 'communications' }">{{ r.patientFirstName }} {{ r.patientLastName }}</a><ng-template #nameOnly><span class="patient-name">{{ r.patientFirstName }} {{ r.patientLastName }}</span></ng-template><ng-container *ngIf="r.patientDateOfBirth"> · {{ 'privacy.reg.born' | t:{ date: (r.patientDateOfBirth | tzDate:'date') } }}</ng-container></ng-container>
+            <ng-template #noPatient>—</ng-template>
+          </td>
+          <td class="al-action" [attr.data-label]="'privacy.reg.col.nature' | t">{{ r.nature | enumLabel:'commNature' }}<ng-container *ngIf="r.nature === 'OTHER' && r.natureDetail"> · {{ r.natureDetail }}</ng-container>
+            <app-status-chip *ngIf="isCorrected(r)" size="sm" [spec]="correctedChip"></app-status-chip>
+            <span class="muted" *ngIf="r.correctsId !== null"> {{ 'privacy.reg.corrects' | t:{ id: r.correctsId } }}</span></td>
+          <td [attr.data-label]="'privacy.reg.col.recipient' | t">{{ r.recipientKind | enumLabel:'commRecipient' }} · {{ r.recipientName }}</td>
+          <td [attr.data-label]="'privacy.reg.col.purpose' | t">{{ r.purpose }}</td>
+          <td [attr.data-label]="'privacy.reg.col.justification' | t">{{ r.justification }}</td>
+          <td [attr.data-label]="'privacy.reg.col.recordedBy' | t">{{ r.recordedByName || '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<p class="muted empty-line" *ngIf="!loading && !errorMessage && rows.length === 0">{{ 'privacy.reg.empty' | t }}</p>

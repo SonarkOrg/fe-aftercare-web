@@ -2,6 +2,7 @@ import type { AlertSeverity, AlertStatus, AlertType } from '../models/alert.mode
 import type { AppointmentStatus, AppointmentType } from '../models/appointment.model';
 import type { ArrivalSource, CardNote, SharedCardReason } from '../models/arrival.model';
 import type { AuditAction, AuditResource } from '../models/audit.model';
+import type { CommunicationNature, RecipientKind } from '../models/communication.model';
 import type { DocumentCategory } from '../models/document.model';
 import type { FollowUpStatus, Specialty } from '../models/follow-up.model';
 import type { AccessRole } from '../models/me.model';
@@ -53,15 +54,18 @@ export const ENUM_VALUES: Record<EnumGroup, string[]> = {
     APPOINTMENT_VIEWED: true, APPOINTMENT_LIST_VIEWED: true, APPOINTMENT_ARRIVED: true, APPOINTMENT_ARRIVAL_UNDONE: true, ACCESS_LINK_ISSUED: true,
     PATIENT_CREATED: true, PATIENT_SEARCHED: true, HEALTH_CARD_UPDATED: true, DUPLICATE_OVERRIDDEN: true, DUPLICATE_FLAGGED: true,
     DUPLICATE_FLAG_CLEARED: true, SEARCH_LIMIT_REACHED: true, APPOINTMENT_CARD_NOTED: true,
-    PATIENT_LIST_VIEWED: true, PATIENT_DATA_VIEWED: true, AGGREGATE_VIEWED: true, FOLLOW_UP_CREATED: true, FOLLOW_UP_CLOSED: true, APPOINTMENT_CREATED: true, APPOINTMENT_UPDATED: true, APPOINTMENT_STATUS_CHANGED: true, APPOINTMENT_DELETED: true, ALERT_ACKNOWLEDGED: true, ALERT_RESOLVED: true, LINK_OPENED: true, LINK_SUBMITTED: true, LINK_THREAD_VIEWED: true, LINK_LOOKUP_FAILED: true, ACCESS_LINK_REVOKED: true, PRIVACY_GATE_CHANGED: true
+    PATIENT_LIST_VIEWED: true, PATIENT_DATA_VIEWED: true, AGGREGATE_VIEWED: true, FOLLOW_UP_CREATED: true, FOLLOW_UP_CLOSED: true, APPOINTMENT_CREATED: true, APPOINTMENT_UPDATED: true, APPOINTMENT_STATUS_CHANGED: true, APPOINTMENT_DELETED: true, ALERT_ACKNOWLEDGED: true, ALERT_RESOLVED: true, LINK_OPENED: true, LINK_SUBMITTED: true, LINK_THREAD_VIEWED: true, LINK_LOOKUP_FAILED: true, ACCESS_LINK_REVOKED: true, PRIVACY_GATE_CHANGED: true,
+    ACCESS_LINK_CODE_SHOWN: true, ACCESS_LINK_CODE_COPIED: true,
+    CONTACT_CONSENT_REGRANTED: true, CONTACT_CHANGE_NOTICE_QUEUED: true,
+    STAFF_LIMIT_REACHED: true, SECURITY_SIGNAL_ACKNOWLEDGED: true, COMMUNICATION_RECORDED: true
   }),
   auditResource: keys<AuditResource>({
     PATIENT: true, HEALTH_NUMBER: true, ALLERGY: true, MEDICATION: true, PROCEDURE: true, DIAGNOSIS: true, EMERGENCY_CONTACT: true, CARE_TEAM: true,
     NOTE: true, DOCUMENT: true, MESSAGE: true, AUDIT_LOG: true, STAFF: true, CLINIC_SETTINGS: true, NOTIFICATION: true, RETENTION: true, ENDPOINT: true, APPOINTMENT: true,
-    FOLLOW_UP: true, CHECK_IN: true, ALERT: true, ACCESS_LINK: true, REPORT: true, SETTINGS: true
+    FOLLOW_UP: true, CHECK_IN: true, ALERT: true, ACCESS_LINK: true, REPORT: true, SETTINGS: true, COMMUNICATION: true
   }),
   notificationChannel: keys<NotificationChannel>({ EMAIL: true, SMS: true }),
-  notificationTemplate: keys<NotificationTemplate>({ FOLLOW_UP_LINK: true, CHECKIN_REMINDER: true, APPOINTMENT_LINK: true, APPOINTMENT_REMINDER: true }),
+  notificationTemplate: keys<NotificationTemplate>({ FOLLOW_UP_LINK: true, CHECKIN_REMINDER: true, APPOINTMENT_LINK: true, APPOINTMENT_REMINDER: true, CONTACT_CHANGED_NOTICE: true }),
   notificationStatus: keys<NotificationStatus>({ PENDING: true, SENDING: true, SENT: true, FAILED: true, CANCELLED: true, SKIPPED: true }),
   notificationError: keys<NotificationError>({
     PROVIDER_ERROR: true, PROVIDER_REJECTED: true, INVALID_RECIPIENT: true, NO_CONSENT: true, CHANNEL_DISABLED: true, LINK_UNAVAILABLE: true, NOT_APPLICABLE: true, VOLUME_LIMIT: true
@@ -72,5 +76,11 @@ export const ENUM_VALUES: Record<EnumGroup, string[]> = {
   retentionRunStatus: keys<RetentionRunStatus>({ SUCCEEDED: true, FAILED: true }),
   emailProvider: keys<EmailProvider>({ LOG: true, SMTP: true, OFF: true }),
   smsProvider: keys<SmsProvider>({ LOG: true, TWILIO: true, OFF: true }),
-  language: keys<Language>({ FR: true, EN: true })
+  language: keys<Language>({ FR: true, EN: true }),
+  commNature: keys<CommunicationNature>({
+    WHOLE_FILE: true, FILE_EXTRACT: true, DOCUMENT: true, QUESTIONNAIRE_ANSWERS: true, MESSAGES: true, APPOINTMENT_INFO: true, CONTACT_DETAILS: true, OTHER: true
+  }),
+  commRecipient: keys<RecipientKind>({
+    HEALTH_PROFESSIONAL: true, ORGANISME: true, INSURER: true, LAWYER: true, COURT_OR_POLICE: true, DELEGATE: true, SUBCONTRACTOR: true, OTHER: true
+  })
 };

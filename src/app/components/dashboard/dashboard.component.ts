@@ -45,7 +45,6 @@ export interface AttentionItem {
   chip: ChipSpec;
   alert?: Alert;
   appt?: Appointment;
-  phone?: string;
 }
 
 @Component({
@@ -142,7 +141,7 @@ export class DashboardComponent implements OnInit {
       this.reloadSchedule();
       return;
     }
-    this.care.load().subscribe({
+    this.care.loadDashboard().subscribe({
       next: s => {
         this.snapshot = s;
         this.today = s.today;
@@ -249,7 +248,7 @@ export class DashboardComponent implements OnInit {
     for (const r of this.missedRows) {
       out.push({
         key: 'x' + r.patient.id, kind: 'missed', name: r.name, initials: r.initials, patientId: r.patient.id!,
-        link: ['/patients', r.patient.id], sub: this.i18n.t('dashboard.noCheckIn', { date: this.shortDate(this.yesterday) }), chip: this.missedChip, phone: r.patient.phone ?? undefined
+        link: ['/patients', r.patient.id], sub: this.i18n.t('dashboard.noCheckIn', { date: this.shortDate(this.yesterday) }), chip: this.missedChip
       });
     }
     return out;

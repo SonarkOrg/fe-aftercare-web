@@ -188,7 +188,91 @@ describe('PatientNotificationsComponent', () => {
     expect(q('.banner--error').textContent).toContain('Another staff member must record this consent because you just changed the contact details.');
   });
 
+  describe('A-45 re-grant after a contact change', () => {
+    const submit = () => q<HTMLFormElement>('form').dispatchEvent(new Event('submit'));
+    const refuse = async (field: string, message: string) => {
+      submit();
+      http.expectOne(`${api}/patients/5/contact-preferences`).flush(
+        { status: 400, error: 'VALIDATION_FAILED', message: 'x', fieldErrors: { [field]: message } }, { status: 400, statusText: 'Bad Request' });
+      await settle();
+    };
+    const saveBtn = () => q<HTMLButtonElement>('.save-prefs');
+
+    it('never shows the basis select on a normal save (no extra step for staff)', async () => {
+      await init();
+      expect(el.querySelector('#pn-basis')).toBeNull();
+      await pick('consent', 'GRANTED');
+      submit();
+      const r = http.expectOne(`${api}/patients/5/contact-preferences`);
+      expect(r.request.body.regrantBasis).toBeUndefined();
+      expect(r.request.body.confirmed).toBeUndefined();
+      r.flush(contactPrefs({ contactConsent: 'GRANTED' }));
+      await settle();
+      expect(el.querySelector('#pn-basis')).toBeNull();
+    });
+
+    it('shows a required select with the three bases after the API asks for one, and sends the choice', async () => {
+      await init();
+      await pick('consent', 'GRANTED');
+      await refuse('regrantBasis', 'required after a contact change');
+      const sel = q<HTMLSelectElement>('#pn-basis');
+      expect(q('label[for=pn-basis]').textContent!.trim()).toBe('How did the patient confirm?');
+      expect(Array.from(sel.options).map(o => o.value)).toEqual(['', 'PATIENT_IN_PERSON', 'PATIENT_PHONE_CALL_ON_FILE_NUMBER', 'PATIENT_WRITTEN_REQUEST']);
+      expect(Array.from(sel.options).slice(1).map(o => o.textContent!.trim())).toEqual([
+        'In person, at the clinic', 'By phone, on the number already on file', 'In a written request']);
+      expect(q('.basis-group .field-error').textContent).toBe('Choose how the patient confirmed this.');
+      expect(saveBtn().disabled).toBeTrue();
+      sel.value = 'PATIENT_IN_PERSON';
+      sel.dispatchEvent(new Event('change'));
+      await settle();
+      expect(saveBtn().disabled).toBeFalse();
+      submit();
+      const r = http.expectOne(`${api}/patients/5/contact-preferences`);
+      expect(r.request.body.regrantBasis).toBe('PATIENT_IN_PERSON');
+      expect(r.request.body.confirmed).toBeUndefined();
+      r.flush(contactPrefs({ contactConsent: 'GRANTED' }));
+      await settle();
+      expect(el.querySelector('#pn-basis')).toBeNull();
+    });
+
+    it('shows the confirmation checkbox only after the API asks for it, and sends confirmed true', async () => {
+      await init();
+      await pick('consent', 'GRANTED');
+      await refuse('regrantBasis', 'required after a contact change');
+      expect(el.querySelector('#pn-confirmed')).toBeNull();
+      const sel = q<HTMLSelectElement>('#pn-basis');
+      sel.value = 'PATIENT_WRITTEN_REQUEST';
+      sel.dispatchEvent(new Event('change'));
+      await settle();
+      await refuse('confirmed', 'must be confirmed');
+      const box = q<HTMLInputElement>('#pn-confirmed');
+      expect(q('label[for=pn-confirmed]').textContent!.trim()).toBe('I checked this request with the patient');
+      expect(q('.basis-group .field-error').textContent).toBe('Confirm that you checked the request with the patient.');
+      expect(saveBtn().disabled).toBeTrue();
+      box.click();
+      await settle();
+      expect(saveBtn().disabled).toBeFalse();
+      submit();
+      const r = http.expectOne(`${api}/patients/5/contact-preferences`);
+      expect(r.request.body.regrantBasis).toBe('PATIENT_WRITTEN_REQUEST');
+      expect(r.request.body.confirmed).toBeTrue();
+      r.flush(contactPrefs({ contactConsent: 'GRANTED' }));
+      await settle();
+      expect(el.querySelector('#pn-confirmed')).toBeNull();
+    });
+  });
+
   describe('recent messages', () => {
+    it('A-45: shows the contact-change notice with a readable label, a status chip and no action', async () => {
+      await init(contactPrefs(), [notification({ id: 9, template: 'CONTACT_CHANGED_NOTICE', status: 'PENDING', automated: false, sentAt: null })]);
+      const row = q('.notif-row');
+      const text = row.textContent!.replace(/\s+/g, ' ');
+      expect(text).toContain('Contact change notice · Email');
+      expect(text).not.toContain('enum.');
+      expect(text).toContain('—Queued');
+      expect(row.querySelector('button')).toBeNull();
+    });
+
     it('says so when none were sent', async () => {
       await init();
       expect(q('.empty-line').textContent).toContain('No messages sent yet.');

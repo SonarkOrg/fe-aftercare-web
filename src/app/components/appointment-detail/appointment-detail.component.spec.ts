@@ -1,4 +1,5 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
+import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -162,6 +163,7 @@ describe('AppointmentDetailComponent', () => {
     http.expectOne(url).flush(appointmentDetail());
     fixture.detectChanges();
     expect((el.querySelector('.access-link input') as HTMLInputElement).value).toContain('/q/ZZZ');
+    expect(accessLinkInputs(fixture)).toEqual([{ kind: 'appointment', targetId: 4 }]);
   });
 
   it('PRIV-A-06: revoke asks first, POSTs without a body and says the link was revoked', () => {

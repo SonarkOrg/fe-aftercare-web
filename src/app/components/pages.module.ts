@@ -10,6 +10,8 @@ import { MenusModule } from '../shared/menus.module';
 import { SharedModule } from '../shared/shared.module';
 import { WeekBarsComponent } from '../shared/week-bars/week-bars.component';
 import { MessagesComponent } from './messages/messages.component';
+import { SecuritySignalsComponent } from './privacy/security-signals/security-signals.component';
+import { CommunicationsRegisterComponent } from './privacy/communications-register/communications-register.component';
 import { PrivacyComponent } from './privacy/privacy.component';
 import { ReportsComponent } from './reports/reports.component';
 import { AlertRulesComponent } from './settings/alert-rules/alert-rules.component';
@@ -31,7 +33,7 @@ export const PAGE_ROUTES: Routes = [
 /** Messages, Reports and Settings: lazy-loaded so the initial bundle stays small. */
 @NgModule({
   declarations: [MessagesComponent, ReportsComponent, SettingsComponent, StaffDirectoryComponent, AlertRulesComponent, WeekBarsComponent,
-    NotificationSettingsComponent, RetentionSettingsComponent, AccessLogComponent, PrivacyComponent, PrivacyGatesComponent],
+    NotificationSettingsComponent, RetentionSettingsComponent, AccessLogComponent, PrivacyComponent, PrivacyGatesComponent, SecuritySignalsComponent, CommunicationsRegisterComponent],
   imports: [SharedModule, MenusModule, MessagingModule, ActorSelectComponent, RouterModule.forChild(PAGE_ROUTES)]
 })
 export class PagesModule {

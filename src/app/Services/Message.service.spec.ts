@@ -38,6 +38,17 @@ describe('MessageService', () => {
     r.flush({});
   });
 
+  it('send carries a follow-up or appointment context only when given (A-44)', () => {
+    svc.send(5, 'a', { followUpId: 11 }).subscribe();
+    let r = http.expectOne(`${api}/patients/5/messages`);
+    expect(r.request.body).toEqual({ body: 'a', followUpId: 11 });
+    r.flush({});
+    svc.send(5, 'b', { appointmentId: 21 }).subscribe();
+    r = http.expectOne(`${api}/patients/5/messages`);
+    expect(r.request.body).toEqual({ body: 'b', appointmentId: 21 });
+    r.flush({});
+  });
+
   it('send and markRead', () => {
     svc.send(5, 'hello').subscribe();
     let r = http.expectOne(`${api}/patients/5/messages`);

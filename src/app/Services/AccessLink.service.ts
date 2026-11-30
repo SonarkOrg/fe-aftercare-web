@@ -25,4 +25,14 @@ export class AccessLinkService {
   revokeAllForPatient(patientId: number): Observable<RevokedLinks> {
     return this.http.post<RevokedLinks>(`${this.api}/patients/${patientId}/access-links/revoke`, null);
   }
+
+  /** CLINICAL_READ (A-44): the plaintext code was copied from the screen; writes ACCESS_LINK_CODE_COPIED. Answers 204, no body. */
+  copiedFollowUp(followUpId: number): Observable<void> {
+    return this.http.post<void>(`${this.api}/follow-ups/${followUpId}/access-code/copied`, null);
+  }
+
+  /** CLINICAL_READ (A-44), same as above for an appointment link. */
+  copiedAppointment(appointmentId: number): Observable<void> {
+    return this.http.post<void>(`${this.api}/appointments/${appointmentId}/access-code/copied`, null);
+  }
 }

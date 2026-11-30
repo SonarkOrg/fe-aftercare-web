@@ -330,6 +330,37 @@ describe('PatientQuestionnaireComponent', () => {
       expect(el.querySelector('app-patient-messages')).not.toBeNull();
     });
 
+    it('A-44: messagesEnabled false hides the Messages tab and asks for no count', () => {
+      fixture.detectChanges();
+      http.expectOne(url).flush({ ...checkin, messagesEnabled: false });
+      http.expectNone(r => r.url === murl + '/unread-count');
+      http.expectNone(r => r.url === murl && r.method === 'GET');
+      fixture.detectChanges();
+      expect(el.querySelector('#pq-tab-messages')).toBeNull();
+      expect(el.querySelector('.pq-tabs')).toBeNull();
+      expect(el.querySelector('#pq-panel-questionnaire')!.hasAttribute('hidden')).toBeFalse();
+    });
+
+    it('A-44: a ?tab=messages deep link stays on the questionnaire when messagesEnabled is false', () => {
+      query = { tab: 'messages' };
+      fixture.detectChanges();
+      http.expectOne(url).flush({ ...checkin, messagesEnabled: false });
+      http.expectNone(r => r.url === murl + '/unread-count');
+      http.expectNone(r => r.url === murl && r.method === 'GET');
+      fixture.detectChanges();
+      expect(el.querySelector('#pq-tab-messages')).toBeNull();
+      expect(el.querySelector('#pq-panel-messages')).toBeNull();
+      expect(el.querySelector('#pq-panel-questionnaire')!.hasAttribute('hidden')).toBeFalse();
+    });
+
+    it('A-44: messagesEnabled true or absent (old payload) keeps the tabs', () => {
+      fixture.detectChanges();
+      http.expectOne(url).flush({ ...checkin, messagesEnabled: true });
+      http.expectOne(r => r.url === murl + '/unread-count').flush({ unreadCount: 0 });
+      fixture.detectChanges();
+      expect(tab('messages')).not.toBeNull();
+    });
+
     it('page open with the questionnaire tab asks only for the count, never the thread; the first thread GET happens on selecting Messages', () => {
       fixture.detectChanges();
       http.expectOne(url).flush(checkin);

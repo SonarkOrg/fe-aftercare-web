@@ -39,6 +39,33 @@ describe('ApiErrorsService', () => {
         expect(i18n.t('error.code.SECOND_PERSON_REQUIRED')).toContain(lang === 'fr' ? 'Un autre membre du personnel' : 'Another staff member');
       });
 
+      it('A-05: the staff limit messages have their own text (reveals, lists, denials)', () => {
+        for (const [msg, key] of [['Too many health number reveals; try again later', 'error.msg.tooManyReveals'],
+          ['Too many list requests; try again later', 'error.msg.tooManyLists'],
+          ['Too many denied requests; try again later', 'error.msg.tooManyDenied']] as const) {
+          const out = errors.text(body('RATE_LIMITED', msg, {}, 429), 'common.cancel');
+          expect(out).withContext(msg).toBe(i18n.t(key));
+          expect(out).withContext(msg).not.toBe(i18n.t('error.code.RATE_LIMITED'));
+        }
+      });
+
+      it('A-05: retryText says the wait in whole minutes, at least 1, and falls back without a wait', () => {
+        const with429 = (s: number | undefined) => ({ status: 429, error: { status: 429, error: 'RATE_LIMITED', message: 'Too many health number reveals; try again later', fieldErrors: {}, details: s === undefined ? undefined : { retryAfterSeconds: s } } });
+        expect(errors.retryText(with429(150), 'error.code.RATE_LIMITED.reveal', 'common.cancel')).toBe(i18n.t('error.code.RATE_LIMITED.reveal', { n: 3 }));
+        expect(errors.retryText(with429(1), 'error.code.RATE_LIMITED.reveal', 'common.cancel')).toBe(i18n.t('error.code.RATE_LIMITED.reveal', { n: 1 }));
+        expect(errors.retryText(with429(60), 'error.code.RATE_LIMITED.reveal', 'common.cancel')).toBe(i18n.t('error.code.RATE_LIMITED.reveal', { n: 1 }));
+        expect(errors.retryText(with429(61), 'error.code.RATE_LIMITED.reveal', 'common.cancel')).toBe(i18n.t('error.code.RATE_LIMITED.reveal', { n: 2 }));
+        expect(i18n.t('error.code.RATE_LIMITED.reveal', { n: 3 })).toContain('3');
+        expect(errors.retryText(with429(undefined), 'error.code.RATE_LIMITED.reveal', 'common.cancel')).toBe(i18n.t('error.msg.tooManyReveals'));
+        // a 429 of another limiter (denied requests) must not be shown as a reveal wait
+        const denied = { status: 429, error: { status: 429, error: 'RATE_LIMITED', message: 'Too many denied requests; try again later', fieldErrors: {}, details: { retryAfterSeconds: 150 } } };
+        expect(errors.retryText(denied, 'error.code.RATE_LIMITED.reveal', 'common.cancel', 'Too many health number reveals; try again later')).toBe(i18n.t('error.msg.tooManyDenied'));
+        expect(errors.retryText(with429(150), 'error.code.RATE_LIMITED.reveal', 'common.cancel', 'Too many health number reveals; try again later')).toBe(i18n.t('error.code.RATE_LIMITED.reveal', { n: 3 }));
+        // another code or a network failure keeps the normal translation
+        expect(errors.retryText(body('NOT_FOUND', 'x', {}, 404), 'error.code.RATE_LIMITED.reveal', 'common.cancel')).toBe(i18n.t('error.code.NOT_FOUND'));
+        expect(errors.retryText({ status: 0 }, 'error.code.RATE_LIMITED.reveal', 'common.cancel')).toBe(i18n.t('error.network'));
+      });
+
       it('the call-site override wins over the table', () => {
         expect(errors.text(body('INVALID_STATE', 'Alert is already resolved'), 'common.cancel', { INVALID_STATE: 'alerts.error.alreadyResolved' }))
           .toBe(i18n.t('alerts.error.alreadyResolved'));
@@ -73,6 +100,21 @@ describe('ApiErrorsService', () => {
         const odd = { status: 500, error: { status: 500, error: 'INTERNAL_ERROR', message: 'x', fieldErrors: {}, details: { reference: '<b>x</b>' } } };
         expect(errors.text(odd, 'common.cancel')).toBe(i18n.t('error.code.INTERNAL_ERROR'));
         expect(i18n.t('error.code.INTERNAL_ERROR')).toBe(lang === 'fr' ? 'Erreur inattendue. Réessayez.' : 'Unexpected error. Try again.');
+      });
+
+      it('PRIV-A-25: the register messages the API sends are translated, none falls back to « invalid »', () => {
+        const invalid = i18n.t('error.field.invalid');
+        const sent: [string, string][] = [
+          ['recipientName', 'must not contain a health number'], ['purpose', 'must not contain a health number'],
+          ['natureDetail', 'is required when nature is OTHER'], ['communicatedOn', 'must not be before 1900'],
+          ['communicatedOn', 'must not be in the future'], ['communicatedOn', 'must not be blank'], ['recipientName', 'must be at most 255 characters'],
+          ['purpose', 'must be between 3 and 500 characters'], ['from', 'must not be after to']
+        ];
+        for (const [f, m] of sent) {
+          expect(errors.fieldText(f, m)).withContext(`${f}|${m}`).not.toBe(invalid);
+        }
+        expect(errors.fieldText('from', 'the window must not exceed 400 days')).toBe(i18n.t('error.field.rangeMax', { days: 400 }));
+        expect(errors.fieldText('communicatedOn', 'must be a date (yyyy-mm-dd)')).toBe(invalid);
       });
 
       it('field messages: every exact row and every pattern', () => {

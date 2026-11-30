@@ -11,6 +11,8 @@ import { addDays, businessToday, mondayOf } from '../../shared/link.util';
 import { appointment, arrivalRow, providePermissions } from '../../testing/fixtures';
 import { AppointmentsComponent, VIEW_STORAGE_KEY } from './appointments.component';
 import { APPOINTMENTS_ROUTES } from './appointments-pages.module';
+import { AccessLinkComponent } from '../../shared/access-link/access-link.component';
+import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
 
 @Component({ template: '' })
@@ -38,7 +40,7 @@ describe('AppointmentsComponent', () => {
         I18nTestingModule.forLang(), HttpClientTestingModule,
         RouterTestingModule.withRoutes([{ path: 'appointments', component: BlankComponent }, { path: 'appointments/arrivals', component: BlankComponent }])
       ],
-      declarations: [AppointmentsComponent, BlankComponent, ...SHARED_DECLARATIONS]
+      declarations: [AppointmentsComponent, BlankComponent, AccessLinkComponent, ...SHARED_DECLARATIONS]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AppointmentsComponent);
@@ -217,6 +219,18 @@ describe('AppointmentsComponent', () => {
     req.flush({ revoked: 1 });
     fixture.detectChanges();
     expect(el.querySelector('#revoke-notice')!.textContent).toContain('Link revoked');
+  });
+
+  it('A-44: the new link of a board row is shown with its appointment as copy target', () => {
+    const today = businessToday(); // « new link » is offered only for a visit that is not in the past
+    component.date = today;
+    fixture.detectChanges();
+    flush(today, today, [appointment({ id: 5, scheduledAt: today + 'T23:00:00', status: 'SCHEDULED' })]);
+    spyOn(window, 'confirm').and.returnValue(true);
+    (el.querySelector('.btn-newlink') as HTMLButtonElement).click();
+    http.expectOne(`${api}/5/access-code`).flush({ appointment: appointment({ id: 5 }), accessCode: 'Zzz-test-code' });
+    fixture.detectChanges();
+    expect(accessLinkInputs(fixture)).toEqual([{ kind: 'appointment', targetId: 5 }]);
   });
 
   it('omits a redacted (null) specialty in the board, the list and the week grid', async () => {

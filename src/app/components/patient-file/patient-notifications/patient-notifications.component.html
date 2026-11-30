@@ -24,6 +24,17 @@
       <span class="field-error" role="alert" *ngIf="errors['preferredChannel']">{{ errors['preferredChannel'] }}</span>
     </fieldset>
 
+    <div class="form-group basis-group" *ngIf="needsBasis">
+      <label for="pn-basis">{{ 'pf.notif.regrant.basis' | t }}</label>
+      <select id="pn-basis" name="basis" [(ngModel)]="basis" (ngModelChange)="touch()" [attr.aria-describedby]="errors['regrantBasis'] ? 'pn-basis-err' : null">
+        <option value="">{{ 'pf.notif.regrant.choose' | t }}</option>
+        <option *ngFor="let b of bases" [value]="b">{{ basisLabel(b) | t }}</option>
+      </select>
+      <span class="field-error" id="pn-basis-err" role="alert" *ngIf="errors['regrantBasis']">{{ errors['regrantBasis'] }}</span>
+      <label class="radio-row" for="pn-confirmed" *ngIf="needsConfirm"><input type="checkbox" id="pn-confirmed" name="confirmed" [(ngModel)]="confirmed" (ngModelChange)="touch()"> {{ 'pf.notif.regrant.confirmed' | t }}</label>
+      <span class="field-error" role="alert" *ngIf="errors['confirmed']">{{ errors['confirmed'] }}</span>
+    </div>
+
     <div class="form-group">
       <label for="pn-lang">{{ 'pf.notif.language' | t }}</label>
       <select id="pn-lang" name="language" [(ngModel)]="language" (ngModelChange)="touch()">
@@ -36,7 +47,7 @@
 
     <p class="helper-line consent-updated" *ngIf="prefs.consentUpdatedAt">{{ 'pf.notif.updated' | t:{ when: when(prefs.consentUpdatedAt) } }}<ng-container *ngIf="prefs.consentUpdatedByName"> {{ 'pf.notif.by' | t:{ name: prefs.consentUpdatedByName } }}</ng-container></p>
 
-    <div class="btn-row" *appCan="'PATIENT_WRITE'"><button type="submit" class="btn btn--accent save-prefs" [disabled]="saving">{{ (saving ? 'common.saving' : 'common.save') | t }}</button></div>
+    <div class="btn-row" *appCan="'PATIENT_WRITE'"><button type="submit" class="btn btn--accent save-prefs" [disabled]="saveBlocked">{{ (saving ? 'common.saving' : 'common.save') | t }}</button></div>
   </form>
 
   <h3 class="enroll-title">{{ 'pf.notif.recent' | t }}</h3>

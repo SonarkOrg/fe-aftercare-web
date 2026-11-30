@@ -1,14 +1,16 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
+import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
-import { Patient } from '../../models/patient.model';
+import { ContactConsent } from '../../models/notification.model';
+import { Patient, PatientListItem } from '../../models/patient.model';
 import { SendLinkComponent } from '../../shared/send-link/send-link.component';
 import { AccessLinkComponent } from '../../shared/access-link/access-link.component';
-import { JANE, appointment, appointmentDetail } from '../../testing/fixtures';
+import { JANE, JANE_ROW, appointment, appointmentDetail, patientPage } from '../../testing/fixtures';
 import { AppointmentFormComponent } from './appointment-form.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
 
@@ -37,10 +39,21 @@ describe('AppointmentFormComponent', () => {
 
   afterEach(() => http.verify());
 
+  /** A patient as the old tests wrote it, as one row of GET /patients (no contact values). */
+  const asRow = (p: Patient): PatientListItem => ({
+    ...JANE_ROW, id: p.id!, firstName: p.firstName, lastName: p.lastName, contactConsent: p.contactConsent as ContactConsent
+  });
+  /** The single-patient fetch of ?patientId= and of edit mode: GET /patients?ids=<id>. */
+  const flushById = (id: number, patients: Patient[]) => {
+    const req = http.expectOne(r => r.url === `${api}/patients` && r.params.get('ids') === String(id));
+    expect(req.request.params.has('q')).toBeFalse();
+    req.flush(patientPage(patients.map(asRow), { size: 100 }));
+  };
+
   it('A-44: a create that returns no code offers « Send link » instead of a copy field', async () => {
     setup({}, { patientId: '5' });
     fixture.detectChanges();
-    http.expectOne(`${api}/patients`).flush([JANE]);
+    flushById(5, [JANE]);
     fixture.detectChanges();
     await fixture.whenStable();
     component.submit();
@@ -55,7 +68,7 @@ describe('AppointmentFormComponent', () => {
   it('with a code (CLINICAL_READ) the copy field shows and Send link does not', async () => {
     setup({}, { patientId: '5' });
     fixture.detectChanges();
-    http.expectOne(`${api}/patients`).flush([JANE]);
+    flushById(5, [JANE]);
     fixture.detectChanges();
     await fixture.whenStable();
     component.submit();
@@ -68,12 +81,11 @@ describe('AppointmentFormComponent', () => {
   it('preselects the patient from the query param and creates with a Toronto-local scheduledAt', async () => {
     setup({}, { patientId: '5' });
     fixture.detectChanges();
-    http.expectOne(`${api}/patients`).flush([JANE, { ...JANE, id: 6, firstName: 'Bob' }]);
+    flushById(5, [JANE]);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const select = el.querySelector('#ap-patient') as HTMLSelectElement;
-    expect(select.selectedOptions[0].textContent).toContain('Jane Doe');
+    expect((el.querySelector('#ap-patient') as HTMLInputElement).value).toContain('Jane Doe');
     expect(component.patientId).toBe(5);
 
     component.type = 'SURGERY';
@@ -95,6 +107,7 @@ describe('AppointmentFormComponent', () => {
 
     expect(el.textContent).toContain('Appointment created.');
     expect((el.querySelector('.access-link input') as HTMLInputElement).value).toContain('/q/' + code);
+    expect(accessLinkInputs(fixture)).toEqual([{ kind: 'appointment', targetId: 9 }]);
     expect(el.querySelector('form')).toBeNull();
     expect(el.querySelector('#go-to-appointment')!.getAttribute('href')).toBe('/appointments/9');
   });
@@ -102,7 +115,7 @@ describe('AppointmentFormComponent', () => {
   it('requires a patient', () => {
     setup({}, {});
     fixture.detectChanges();
-    http.expectOne(`${api}/patients`).flush([JANE]);
+    http.expectNone(r => r.url === `${api}/patients`);
     component.submit();
     http.expectNone(`${api}/appointments`);
     expect(component.error).toBe('Select a patient.');
@@ -111,7 +124,7 @@ describe('AppointmentFormComponent', () => {
   it('shows 400 field errors and the 409 messages', () => {
     setup({}, { patientId: '5' });
     fixture.detectChanges();
-    http.expectOne(`${api}/patients`).flush([JANE]);
+    flushById(5, [JANE]);
 
     component.submit();
     http.expectOne(`${api}/appointments`).flush(
@@ -139,12 +152,12 @@ describe('AppointmentFormComponent', () => {
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
     fixture.detectChanges();
     http.expectOne(`${api}/appointments/4`).flush(appointmentDetail({ scheduledAt: '2026-10-14T08:30:00', durationMinutes: 45, clinician: null }));
-    http.expectOne(`${api}/patients`).flush([JANE]);
+    flushById(5, [JANE]);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect((el.querySelector('#ap-patient') as HTMLSelectElement).disabled).toBeTrue();
+    expect((el.querySelector('#ap-patient') as HTMLInputElement).disabled).toBeTrue();
     expect((el.querySelector('#ap-date') as HTMLInputElement).value).toBe('2026-10-14');
     expect((el.querySelector('#ap-time') as HTMLInputElement).value).toBe('08:30');
     expect(el.querySelector('h1')!.textContent).toContain('Edit appointment');
@@ -164,7 +177,7 @@ describe('AppointmentFormComponent', () => {
     setup({ id: '4' }, {});
     fixture.detectChanges();
     http.expectOne(`${api}/appointments/4`).flush({}, { status: 500, statusText: 'Server Error' });
-    http.expectOne(`${api}/patients`).flush([JANE]);
+    http.expectNone(r => r.url === `${api}/patients`);
     fixture.detectChanges();
     expect(el.querySelector('form')).toBeNull();
     expect(el.querySelector('#load-error')!.textContent).toContain('Server error. Please try again later.');
@@ -176,7 +189,7 @@ describe('AppointmentFormComponent', () => {
     async function ready(patient: Patient = unknown) {
       setup({}, { patientId: '5' });
       fixture.detectChanges();
-      http.expectOne(`${api}/patients`).flush([patient]);
+      flushById(5, [patient]);
       fixture.detectChanges();
       await fixture.whenStable();
       fixture.detectChanges();
@@ -204,7 +217,7 @@ describe('AppointmentFormComponent', () => {
       setup({ id: '4' }, {});
       fixture.detectChanges();
       http.expectOne(`${api}/appointments/4`).flush(appointmentDetail());
-      http.expectOne(`${api}/patients`).flush([unknown]);
+      flushById(5, [unknown]);
       fixture.detectChanges();
       await fixture.whenStable();
       fixture.detectChanges();
@@ -286,6 +299,158 @@ describe('AppointmentFormComponent', () => {
       expect(component.consentChoice).toBe('GRANTED');
       component.patientChanged();
       expect(component.consentChoice).toBe('UNKNOWN');
+    });
+  });
+
+  describe('patient type-ahead (PRIV-A-03)', () => {
+    const WAIT = AppointmentFormComponent.SEARCH_DEBOUNCE_MS + 50;
+    const wait = (ms = WAIT) => new Promise(r => setTimeout(r, ms));
+    const box = () => el.querySelector('#ap-patient') as HTMLInputElement;
+    const type = (text: string) => {
+      box().value = text;
+      box().dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const key = (k: string) => {
+      box().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    };
+    const options = () => Array.from(el.querySelectorAll('#ap-patient-list [role=option]')) as HTMLElement[];
+    const search = (q: string) => http.expectOne(r => r.url === `${api}/patients` && r.params.get('q') === q);
+    const bob: PatientListItem = { ...JANE_ROW, id: 6, firstName: 'Zzz-Bob', lastName: 'Roy', dateOfBirth: '1975-07-08', contactConsent: 'UNKNOWN' };
+
+    async function ready() {
+      setup({}, {});
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('is a combobox (not a select) with the ticket label as placeholder, and asks nothing on open', async () => {
+      await ready();
+      http.expectNone(r => r.url === `${api}/patients`);
+      expect(box().getAttribute('role')).toBe('combobox');
+      expect(box().getAttribute('aria-expanded')).toBe('false');
+      expect(box().getAttribute('placeholder')).toBe('Search a patient (name)');
+      expect(el.querySelector('select#ap-patient')).toBeNull();
+    });
+
+    it('typing "ro" asks ?q=ro&page=0&size=10 after the debounce, and not before', async () => {
+      await ready();
+      type('ro');
+      await wait(AppointmentFormComponent.SEARCH_DEBOUNCE_MS - 150);
+      http.expectNone(r => r.url === `${api}/patients`);
+      await wait(200);
+      const req = search('ro');
+      expect(req.request.urlWithParams).toBe(`${api}/patients?q=ro&page=0&size=10`);
+      req.flush(patientPage([asRow(JANE), bob], { size: 10 }));
+      fixture.detectChanges();
+      expect(box().getAttribute('aria-expanded')).toBe('true');
+      expect(options().length).toBe(2);
+      expect(options()[1].textContent).toContain('Zzz-Bob Roy');
+      expect(options()[1].textContent).toContain('1975');
+    });
+
+    it('ArrowDown then Enter selects the patient, fills the box and shows the consent question for UNKNOWN', async () => {
+      await ready();
+      type('zzz');
+      await wait();
+      search('zzz').flush(patientPage([asRow(JANE), bob], { size: 10 }));
+      fixture.detectChanges();
+      key('ArrowDown');
+      key('ArrowDown');
+      expect(box().getAttribute('aria-activedescendant')).toBe(options()[1].id);
+      expect(options()[1].getAttribute('aria-selected')).toBe('true');
+      key('Enter');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(component.patientId).toBe(6);
+      expect(box().value).toBe('Zzz-Bob Roy');
+      expect(box().getAttribute('aria-expanded')).toBe('false');
+      expect(el.querySelector('#ap-consent')).not.toBeNull();
+      key('ArrowUp'); // no results open any more: nothing throws, selection stays
+      expect(component.patientId).toBe(6);
+    });
+
+    it('Escape closes the list without choosing', async () => {
+      await ready();
+      type('zzz');
+      await wait();
+      search('zzz').flush(patientPage([bob], { size: 10 }));
+      fixture.detectChanges();
+      key('ArrowDown');
+      key('Escape');
+      expect(options().length).toBe(0);
+      expect(component.patientId).toBeNull();
+    });
+
+    it('editing the text after a choice clears the patient', async () => {
+      await ready();
+      type('zzz');
+      await wait();
+      search('zzz').flush(patientPage([bob], { size: 10 }));
+      fixture.detectChanges();
+      key('ArrowDown');
+      key('Enter');
+      expect(component.patientId).toBe(6);
+      type('Zzz-Bo');
+      expect(component.patientId).toBeNull();
+      await wait();
+      search('Zzz-Bo').flush(patientPage([], { size: 10 }));
+    });
+
+    it('one letter sends nothing and says « Type at least 2 letters »', async () => {
+      await ready();
+      type('z');
+      await wait();
+      fixture.detectChanges();
+      http.expectNone(r => r.url === `${api}/patients`);
+      expect(el.querySelector('#ap-patient-status')!.textContent).toContain('Type at least 2 letters');
+    });
+
+    it('a health-number-shaped text is never sent', async () => {
+      await ready();
+      for (const t of ['TREM68541212', 'TREM 6854', 'trem.68']) {
+        type(t);
+        await wait();
+      }
+      http.expectNone(r => r.url === `${api}/patients`);
+    });
+
+    it('no result says « No matching patient »', async () => {
+      await ready();
+      type('nobody');
+      await wait();
+      search('nobody').flush(patientPage([], { size: 10 }));
+      fixture.detectChanges();
+      expect(options().length).toBe(0);
+      expect(el.querySelector('#ap-patient-status')!.textContent).toContain('No matching patient');
+    });
+
+    it('a late answer for an older text is ignored', async () => {
+      await ready();
+      type('ab');
+      await wait();
+      const first = search('ab');
+      type('abc');
+      await wait();
+      const second = search('abc');
+      second.flush(patientPage([bob], { size: 10 }));
+      first.flush(patientPage([asRow(JANE)], { size: 10 }));
+      fixture.detectChanges();
+      expect(options().length).toBe(1);
+      expect(options()[0].textContent).toContain('Zzz-Bob');
+    });
+
+    it('?patientId= fills the box with the name from GET /patients?ids= and keeps the consent logic', async () => {
+      setup({}, { patientId: '5' });
+      fixture.detectChanges();
+      flushById(5, [{ ...JANE, contactConsent: 'UNKNOWN' }]);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(box().value).toBe('Jane Doe');
+      expect(component.patientId).toBe(5);
+      expect(el.querySelector('#ap-consent')).not.toBeNull();
     });
   });
 });

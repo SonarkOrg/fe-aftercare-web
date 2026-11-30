@@ -8,14 +8,16 @@ import { I18nService } from '../../../i18n/i18n.service';
 import { TKey } from '../../../i18n/i18n.types';
 import { apiErrorOf } from '../../../models/api-error.model';
 import {
-  ContactConsent, ContactPreferences, ContactPreferencesRequest, NotificationChannel, NotificationItem, NotificationStatus, NotificationTemplate
+  ContactConsent, ContactPreferences, ContactPreferencesRequest, NotificationChannel, NotificationItem, NotificationStatus, NotificationTemplate,
+  REGRANT_BASES, RegrantBasis
 } from '../../../models/notification.model';
 import { Language } from '../../../models/settings.model';
 import { ChipSpec } from '../../../shared/status';
 
 export const TEMPLATE_LABEL: Record<NotificationTemplate, TKey> = {
   FOLLOW_UP_LINK: 'enum.notificationTemplate.FOLLOW_UP_LINK', CHECKIN_REMINDER: 'enum.notificationTemplate.CHECKIN_REMINDER',
-  APPOINTMENT_LINK: 'enum.notificationTemplate.APPOINTMENT_LINK', APPOINTMENT_REMINDER: 'enum.notificationTemplate.APPOINTMENT_REMINDER'
+  APPOINTMENT_LINK: 'enum.notificationTemplate.APPOINTMENT_LINK', APPOINTMENT_REMINDER: 'enum.notificationTemplate.APPOINTMENT_REMINDER',
+  CONTACT_CHANGED_NOTICE: 'enum.notificationTemplate.CONTACT_CHANGED_NOTICE'
 };
 
 export const STATUS_CHIP: Record<NotificationStatus, ChipSpec> = {
@@ -52,6 +54,13 @@ export class PatientNotificationsComponent implements OnInit, OnDestroy {
   showSaved = false;
   banner: string | null = null;
   errors: Record<string, string> = {};
+  /** PRIV-A-45: shown only after the API answered 400 on `regrantBasis` (consent re-granted right after a contact change). */
+  needsBasis = false;
+  basis: '' | RegrantBasis = '';
+  /** PRIV-A-45: shown only after the API answered 400 on `confirmed` (clinic policy CONFIRM_WITH_REASON, same person). */
+  needsConfirm = false;
+  confirmed = false;
+  readonly bases = REGRANT_BASES;
 
   history: NotificationItem[] = [];
   historyLoaded = false;
@@ -109,6 +118,10 @@ export class PatientNotificationsComponent implements OnInit, OnDestroy {
 
   private apply(p: ContactPreferences): void {
     this.prefs = p;
+    this.needsBasis = false;
+    this.basis = '';
+    this.needsConfirm = false;
+    this.confirmed = false;
     this.consent = p.contactConsent;
     this.channel = p.preferredChannel;
     this.language = p.language ?? '';
@@ -127,6 +140,19 @@ export class PatientNotificationsComponent implements OnInit, OnDestroy {
     return !!this.prefs && (c === 'EMAIL' ? this.prefs.emailAvailable : this.prefs.smsAvailable);
   }
 
+  /** The save stays disabled until the extra step the API asked for is done. */
+  get saveBlocked(): boolean {
+    return this.saving || (this.needsBasis && !this.basis) || (this.needsConfirm && !this.confirmed);
+  }
+
+  basisLabel(b: RegrantBasis): TKey {
+    switch (b) {
+      case 'PATIENT_IN_PERSON': return 'pf.notif.regrant.PATIENT_IN_PERSON';
+      case 'PATIENT_PHONE_CALL_ON_FILE_NUMBER': return 'pf.notif.regrant.PATIENT_PHONE_CALL_ON_FILE_NUMBER';
+      default: return 'pf.notif.regrant.PATIENT_WRITTEN_REQUEST';
+    }
+  }
+
   touch(): void {
     this.showSaved = false;
   }
@@ -140,6 +166,12 @@ export class PatientNotificationsComponent implements OnInit, OnDestroy {
     this.banner = null;
     this.errors = {};
     const body: ContactPreferencesRequest = { preferredChannel: this.channel, language: this.language || null, contactConsent: this.consent };
+    if (this.needsBasis && this.basis) {
+      body.regrantBasis = this.basis;
+    }
+    if (this.needsConfirm && this.confirmed) {
+      body.confirmed = true;
+    }
     this.notifications.savePreferences(this.patientId, body).subscribe({
       next: p => {
         this.saving = false;
@@ -152,6 +184,14 @@ export class PatientNotificationsComponent implements OnInit, OnDestroy {
         const api = apiErrorOf(err);
         if (api && Object.keys(api.fieldErrors).length) {
           this.errors = this.apiErrors.fieldTexts(err);
+          if (api.fieldErrors['regrantBasis']) {
+            this.needsBasis = true;
+          }
+          if (api.fieldErrors['confirmed']) {
+            this.needsBasis = true;
+            this.needsConfirm = true;
+            this.confirmed = false;
+          }
         } else {
           this.banner = this.apiErrors.text(err, 'pf.notif.error.save');
         }

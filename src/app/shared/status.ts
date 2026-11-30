@@ -131,9 +131,19 @@ export function staffActiveChip(active: boolean): ChipSpec {
   return active ? chip('good', 'common.active') : chip('neutral', 'common.inactive', '⊘');
 }
 
+/** PRIV-A-25: a register entry that a later entry corrects. Neutral: a record state, not a warning. */
+export function communicationCorrectedChip(): ChipSpec {
+  return chip('neutral', 'chip.comm.corrected');
+}
+
 /** PRIV-A-23: the person in charge of the protection of information. Neutral on purpose: a role marker, not a state. */
 export function privacyOfficerChip(): ChipSpec {
   return chip('neutral', 'staff.chip.privacyOfficer');
+}
+
+/** « E-mail on file » / « Phone on file »: a list says THAT a contact exists, never the value (PRIV-A-03). */
+export function contactChip(kind: 'email' | 'phone'): ChipSpec {
+  return chip('neutral', kind === 'email' ? 'patients.chip.emailOnFile' : 'patients.chip.phoneOnFile', '✓');
 }
 
 export function linkedChip(linked: boolean): ChipSpec {

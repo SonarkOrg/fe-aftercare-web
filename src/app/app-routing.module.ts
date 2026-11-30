@@ -4,7 +4,6 @@ import { meGuard, permissionGuard } from './auth/permission.guard';
 import { staffAuthGuard } from './auth/staff-auth.guard';
 import { HomeComponent } from './components/home/home.component';
 import { DashboardComponent } from './components/dashboard/dashboard.component';
-import { PatientsComponent } from './components/patients/patients.component';
 import { ShellComponent } from './shell/shell.component';
 import { LoginComponent } from './shared/login/login.component';
 
@@ -19,7 +18,8 @@ const routes: Routes = [
     path: '', component: ShellComponent, canActivate: [staffAuthGuard, meGuard], children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', component: DashboardComponent, data: { title: 'page.dashboard' } },
-      { path: 'patients', component: PatientsComponent, data: { title: 'page.patients' } },
+      // The patient list is lazy (PRIV-A-03); 'full' keeps 'patients/:id' below it from ever matching here.
+      { path: 'patients', pathMatch: 'full', loadChildren: () => import('./components/patients/patients.module').then(m => m.PatientsModule) },
       // The patient file (medical, contacts, timeline, documents, messages, access log) is lazy-loaded.
       { path: 'patients/:id', loadChildren: () => import('./components/patient-file/patient-file.module').then(m => m.PatientFileModule) },
       { path: 'forbidden', loadComponent: () => import('./shared/forbidden/forbidden.component').then(m => m.ForbiddenComponent), data: { title: 'page.noAccess' } },

@@ -312,6 +312,33 @@ describe('PatientMedicalComponent', () => {
       expect(component.revealed).toBeNull();
     });
 
+    it('A-05: a rate-limited reveal says how many minutes to wait, keeps the form open and shows no number', async () => {
+      await click('.reveal-btn');
+      await type('#reveal-reason', 'billing check');
+      await click('.confirm-reveal');
+      http.expectOne(`${base}/health-number/reveal`).flush(
+        { status: 429, error: 'RATE_LIMITED', message: 'Too many health number reveals; try again later', fieldErrors: {}, details: { retryAfterSeconds: 150 } },
+        { status: 429, statusText: 'Too Many Requests' });
+      fixture.detectChanges();
+      const err = q('.reveal-form .field-error');
+      expect(err.getAttribute('role')).toBe('alert');
+      expect(err.textContent).toContain('Too many reveals. Try again in 3 min.');
+      expect(el.querySelector('.reveal-form')).not.toBeNull();
+      expect(component.revealed).toBeNull();
+      expect(q<HTMLButtonElement>('.confirm-reveal').disabled).toBeFalse();
+    });
+
+    it('A-05: a 429 without a wait time falls back to the plain limit text', async () => {
+      await click('.reveal-btn');
+      await type('#reveal-reason', 'billing check');
+      await click('.confirm-reveal');
+      http.expectOne(`${base}/health-number/reveal`).flush(
+        { status: 429, error: 'RATE_LIMITED', message: 'Too many health number reveals; try again later', fieldErrors: {} },
+        { status: 429, statusText: 'Too Many Requests' });
+      fixture.detectChanges();
+      expect(q('.reveal-form .field-error').textContent).toContain('Too many health number reveals. Try again later.');
+    });
+
     it('validates the number inline without sending a request', async () => {
       await click('.edit-hn');
       const input = q<HTMLInputElement>('#hn-input');

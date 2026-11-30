@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { BehaviorSubject } from 'rxjs';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -19,6 +20,7 @@ import { PatientAuditComponent } from '../patient-file/patient-audit/patient-aud
 import { PatientEditComponent } from '../patient-file/patient-edit/patient-edit.component';
 import { PatientContactsComponent } from '../patient-file/patient-contacts/patient-contacts.component';
 import { PatientDocumentsComponent } from '../patient-file/patient-documents/patient-documents.component';
+import { PatientCommunicationsComponent } from '../patient-file/patient-communications/patient-communications.component';
 import { PatientMedicalComponent } from '../patient-file/patient-medical/patient-medical.component';
 import { PatientTimelineComponent } from '../patient-file/patient-timeline/patient-timeline.component';
 import { AlertTableComponent } from '../alert-table/alert-table.component';
@@ -57,7 +59,7 @@ describe('PatientDetailComponent', () => {
       imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
       declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
-        PatientAuditComponent, PatientEditComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
+        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
       providers: [providePermissions('ADMIN'), provideCollection(true, true), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -242,6 +244,7 @@ describe('PatientDetailComponent', () => {
     flushAll({ followUps: [followUp()] }, false);
     const input = el.querySelector('.access-link input') as HTMLInputElement;
     expect(input.value).toContain('/q/' + code);
+    expect(accessLinkInputs(fixture)).toEqual([{ kind: 'followUp', targetId: followUp().id }]);
     expect(el.querySelector('app-follow-up-form')).toBeNull();
   });
 
@@ -293,6 +296,7 @@ describe('PatientDetailComponent', () => {
     req.flush({ followUp: followUp(), accessCode: code });
     flushAll({ followUps: [followUp()] }, false);
     expect((el.querySelector('.access-link input') as HTMLInputElement).value).toContain('/q/' + code);
+    expect(accessLinkInputs(fixture)).toEqual([{ kind: 'followUp', targetId: 11 }]);
   });
 
   it('PRIV-A-06: « Revoke link » is confirm-guarded, POSTs to the follow-up revoke endpoint and reports it', () => {
@@ -326,6 +330,7 @@ describe('PatientDetailComponent', () => {
     fixture.detectChanges();
     expect(write).toHaveBeenCalledWith(jasmine.stringContaining('/q/' + code));
     expect(el.querySelector('.copy-message')!.textContent).toBe('Copied');
+    http.expectOne(`${api}/follow-ups/11/access-code/copied`).flush(null, { status: 204, statusText: 'No Content' });
   });
 
   it('close follow-up is confirm-guarded', () => {
@@ -379,13 +384,13 @@ describe('PatientDetailComponent', () => {
     const flushLazy = () => http.match(() => true).forEach(r => r.flush(
       r.request.url.includes('/audit') ? { items: [], page: 0, size: 50, hasMore: false } : r.request.url.endsWith('/settings/clinic') ? CLINIC : []));
 
-    it('shows the ten tabs in order with counts only when above zero', () => {
+    it('shows the eleven tabs in order with counts only when above zero', () => {
       init({
         alerts: [alertDto()], appointments: [appointment()], checkIns: [checkIn(1)], followUps: [followUp()],
         inbox: [conversation({ patientId: 9, unreadCount: 4 }), conversation({ patientId: 5, unreadCount: 1 })]
       });
       expect(tabs().map(t => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages 1', 'Check-ins 1', 'Alerts 1', 'Appointments 1', 'Access log'
+        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages 1', 'Check-ins 1', 'Alerts 1', 'Appointments 1', 'Communications', 'Access log'
       ]);
       expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
     });
@@ -399,7 +404,7 @@ describe('PatientDetailComponent', () => {
     it('shows no count on a tab with nothing to show', () => {
       init();
       expect(tabs().map(t => t.textContent!.trim())).toEqual([
-        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Access log'
+        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications', 'Access log'
       ]);
     });
 
@@ -414,7 +419,7 @@ describe('PatientDetailComponent', () => {
       expect(el.querySelector('#panel-audit app-patient-audit')).toBeNull();
     });
 
-    it('arrow keys move between all ten tabs', () => {
+    it('arrow keys move between all eleven tabs', () => {
       init();
       const list = el.querySelector('.tabs') as HTMLElement;
       list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -422,7 +427,7 @@ describe('PatientDetailComponent', () => {
       expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
       list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
       fixture.detectChanges();
-      expect(tabs()[9].getAttribute('aria-selected')).toBe('true');
+      expect(tabs()[10].getAttribute('aria-selected')).toBe('true');
       flushLazy(); // the opened tab loads its data
     });
 
@@ -538,9 +543,9 @@ describe('PatientDetailComponent by access role', () => {
   let queryParams$ = new BehaviorSubject(convertToParamMap({}));
 
   const TABS: Record<AccessRole, string[]> = {
-    ADMIN: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Access log'],
-    PHYSICIAN: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments'],
-    NURSE: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments'],
+    ADMIN: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications', 'Access log'],
+    PHYSICIAN: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications'],
+    NURSE: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications'],
     RECEPTION: ['Overview', 'Contacts', 'Appointments']
   };
 
@@ -551,7 +556,7 @@ describe('PatientDetailComponent by access role', () => {
       imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
       declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
-        PatientAuditComponent, PatientEditComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
+        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
       providers: [providePermissions(role, over), provideCollection(true, true), { provide: ActivatedRoute, useValue: { queryParamMap: queryParams$.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -605,6 +610,32 @@ describe('PatientDetailComponent by access role', () => {
       expect(el.querySelectorAll('[role=tabpanel]').length).toBe(TABS[role].length);
     });
   }
+
+  describe('communications tab (PRIV-A-25)', () => {
+    it('NURSE: the tab exists, its content is created only after the first open, and opening it loads the register once', async () => {
+      await mount('NURSE');
+      flushClinical();
+      expect(el.querySelector('#tab-communications')).not.toBeNull();
+      expect(el.querySelector('app-patient-communications')).toBeNull();
+      expect(http.match(`${api}/patients/5/communications`).length).toBe(0);
+      (el.querySelector('#tab-communications') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      http.expectOne(`${api}/patients/5/communications`).flush([]);
+      fixture.detectChanges();
+      expect(el.querySelector('#panel-communications app-patient-communications')).not.toBeNull();
+      expect(selected()).toBe('Communications');
+    });
+
+    it('RECEPTION (no CLINICAL_READ): no tab, no panel and no request, and a ?tab=communications deep link falls back to Overview', async () => {
+      await mount('RECEPTION', { tab: 'communications' });
+      flushReception();
+      expect(el.querySelector('#tab-communications')).toBeNull();
+      expect(el.querySelector('#panel-communications')).toBeNull();
+      expect(el.querySelector('app-patient-communications')).toBeNull();
+      expect(http.match(`${api}/patients/5/communications`).length).toBe(0);
+      expect(selected()).toBe('Overview');
+    });
+  });
 
   describe('RECEPTION', () => {
     it('makes no clinical request: no medical, follow-ups, check-ins, alerts or inbox', async () => {
@@ -724,15 +755,16 @@ describe('PatientDetailComponent by access role', () => {
       expect(selected()).toBe('Overview');
     });
 
-    it('NURSE: arrow keys wrap over the nine visible tabs (no Access log)', async () => {
+    it('NURSE: arrow keys wrap over the ten visible tabs (no Access log)', async () => {
       await mount('NURSE');
       flushClinical();
       key('End');
-      expect(selected()).toBe('Appointments');
+      expect(selected()).toBe('Communications');
+      http.expectOne(`${api}/patients/5/communications`).flush([]);
       key('ArrowRight');
       expect(selected()).toBe('Overview');
       key('ArrowLeft');
-      expect(selected()).toBe('Appointments');
+      expect(selected()).toBe('Communications');
     });
 
     it('ADMIN: End reaches the Access log', async () => {
@@ -775,7 +807,7 @@ describe('PatientDetailComponent by access role', () => {
       for (const sel of ['#regenerate-link', '#revoke-follow-up-link', '#close-follow-up', 'app-send-link', 'app-follow-up-form', '.care-team-card .card__link', '.profile-hero a.btn--accent']) {
         expect(el.querySelector(sel)).withContext(sel).toBeNull();
       }
-      expect(tabs()).toEqual(['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments']);
+      expect(tabs()).toEqual(['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications']);
     });
 
     it('renders a missed check-in alert in Recent alerts without a question or answer value', async () => {

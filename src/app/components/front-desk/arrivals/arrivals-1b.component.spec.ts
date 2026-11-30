@@ -251,6 +251,135 @@ describe('ArrivalsComponent, phase 1B', () => {
       http.expectNone(r => r.url.endsWith('/health-card'));
     });
 
+    describe('mismatch question (DESK-01)', () => {
+      function toMismatch(f: ComponentFixture<ArrivalsComponent>): void {
+        scan(f, found({ candidates: [matchOf(marie), stranger(31, 'Anne', 'Royal')] }));
+        type(f, 'tr');
+        enter(f);
+        cardOf(12).flush(apiError(409, 'HEALTH_NUMBER_MISMATCH', 'A different health number is on file'), { status: 409, statusText: 'Conflict' });
+        f.detectChanges();
+      }
+      const click = (f: ComponentFixture<unknown>, sel: string) => { el(f).querySelector<HTMLButtonElement>(sel)!.click(); f.detectChanges(); };
+
+      it('shows the question with warning glyph and word, and no number', () => {
+        const f = setup();
+        toMismatch(f);
+        expect(banner(f)!.classList).toContain('banner--warning');
+        expect(banner(f)!.textContent).toContain('Are you sure this is the right patient?');
+        expect(banner(f)!.textContent).not.toContain(NAM_DIGITS);
+        expect(el(f).querySelector('.fd-replace-number')).not.toBeNull();
+      });
+
+      it('clicking Replace sends ONE PUT with confirmReplace:true (a body, never a URL), notes the arrival and toasts', () => {
+        const f = setup();
+        toMismatch(f);
+        click(f, '.fd-replace-number');
+        const put = cardOf(12);
+        expect(put.request.body).toEqual({ healthNumber: NAM, confirmReplace: true });
+        expect(put.request.urlWithParams).not.toContain(NAM_DIGITS);
+        expect(f.componentInstance.attaching).toBeTrue();
+        el(f).querySelectorAll<HTMLButtonElement>('.fd-card-banner button').forEach(b => expect(b.disabled).toBeTrue());
+        put.flush({ card: F.card({ status: 'UNKNOWN', expiry: null }), warnings: [] });
+        arrivalOf(77).flush(here(marie));
+        f.detectChanges();
+        expect(el(f).querySelector('.fd-toast__text')!.textContent).toContain('card added');
+        expect(f.componentInstance.pendingCard).toBeNull();
+        expect(banner(f)).toBeNull();
+      });
+
+      it('after a successful Replace (with arrival) the focus is back in #arrival-box', () => {
+        const f = setup();
+        toMismatch(f);
+        click(f, '.fd-replace-number');
+        cardOf(12).flush({ card: F.card({ status: 'UNKNOWN', expiry: null }), warnings: [] });
+        arrivalOf(77).flush(here(marie));
+        f.detectChanges();
+        expect(document.activeElement).toBe(box(f));
+      });
+
+      it('Enter on the banner never replaces: no second card call carries confirmReplace', () => {
+        const f = setup();
+        toMismatch(f);
+        enter(f);
+        arrivalOf(77).flush(here(marie));
+        http.expectNone(r => r.url.endsWith('/health-card'));
+      });
+
+      it('Escape clears the banner and the number from memory, sends nothing, and the box keeps the focus', () => {
+        const f = setup();
+        toMismatch(f);
+        key(f, 'Escape');
+        expect(banner(f)).toBeNull();
+        expect(f.componentInstance.pendingCard).toBeNull();
+        http.expectNone(r => r.method !== 'GET');
+        expect(document.activeElement).toBe(box(f));
+      });
+
+      it('the Cancel button does the same as Escape', () => {
+        const f = setup();
+        toMismatch(f);
+        click(f, '.fd-cancel-card');
+        expect(banner(f)).toBeNull();
+        expect(f.componentInstance.pendingCard).toBeNull();
+        http.expectNone(r => r.method !== 'GET');
+        expect(document.activeElement).toBe(box(f));
+      });
+
+      it('Replace after the number expired from memory sends nothing', () => {
+        const f = setup();
+        toMismatch(f);
+        f.componentInstance.pendingCard = null;
+        f.componentInstance.replaceNumber();
+        http.expectNone(r => r.method !== 'GET');
+      });
+
+      it('a replace answered HEALTH_NUMBER_IN_USE becomes the in-use banner without a Replace button', () => {
+        const f = setup();
+        toMismatch(f);
+        click(f, '.fd-replace-number');
+        cardOf(12).flush(apiError(409, 'HEALTH_NUMBER_IN_USE', '', { candidates: [stranger(40, 'Zzz-Test', 'Autre')] }), { status: 409, statusText: 'Conflict' });
+        f.detectChanges();
+        expect(banner(f)!.getAttribute('data-kind')).toBe('inUse');
+        expect(el(f).querySelector('.fd-replace-number')).toBeNull();
+      });
+
+      it('a replace refused as in use offers no shared-card reason (it would loop back to the mismatch question)', () => {
+        const f = setup();
+        const baby = F.deskPatient({ id: 14, firstName: 'Sophie', lastName: 'Roy', dateOfBirth: new Date().toISOString().slice(0, 4) + '-01-01', card: F.card({ onFile: true, status: 'UNKNOWN', expiry: null }) });
+        scan(f, found({ candidates: [F.patientMatch({ patient: baby, todayAppointments: [appt(79, sophie.scheduledAt)] })] }));
+        type(f, 'ro');
+        enter(f);
+        cardOf(14).flush(apiError(409, 'HEALTH_NUMBER_MISMATCH', ''), { status: 409, statusText: 'Conflict' });
+        f.detectChanges();
+        click(f, '.fd-replace-number');
+        cardOf(14).flush(apiError(409, 'HEALTH_NUMBER_IN_USE', '', { candidates: [matchOf(marie)] }), { status: 409, statusText: 'Conflict' });
+        f.detectChanges();
+        expect(banner(f)!.getAttribute('data-kind')).toBe('inUse');
+        expect(el(f).querySelector('.fd-reason-infant')).toBeNull();
+        expect(el(f).querySelector('.fd-reason-other')).toBeNull();
+      });
+
+      it('a replace answered 429 shows the rate text and does not retry', () => {
+        const f = setup();
+        toMismatch(f);
+        click(f, '.fd-replace-number');
+        cardOf(12).flush(apiError(429, 'RATE_LIMITED', '', { retryAfterSeconds: 60 }), { status: 429, statusText: 'Too Many Requests' });
+        f.detectChanges();
+        expect(f.componentInstance.rateText).not.toBeNull();
+        http.expectNone(r => r.method !== 'GET');
+      });
+
+      it('a replace answered NAM_COLLECTION_OFF drops the number and tells the desk', () => {
+        const f = setup();
+        toMismatch(f);
+        click(f, '.fd-replace-number');
+        cardOf(12).flush(apiError(409, 'NAM_COLLECTION_OFF', ''), { status: 409, statusText: 'Conflict' });
+        f.detectChanges();
+        expect(f.componentInstance.pendingCard).toBeNull();
+        expect(f.componentInstance.actionError).toBeTruthy();
+      });
+    });
+
     it('HEALTH_NUMBER_IN_USE lists the other file with « Use this file »; the infant reason shows only for a child under one year', () => {
       const f = setup();
       const baby = F.deskPatient({ id: 14, firstName: 'Sophie', lastName: 'Roy', dateOfBirth: new Date().toISOString().slice(0, 4) + '-01-01', card: F.card({ onFile: false, status: 'NONE', expiry: null }) });

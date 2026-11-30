@@ -7,7 +7,7 @@ import { ApiErrorsService } from '../../i18n/api-errors';
 import { TKey } from '../../i18n/i18n.types';
 import { apiErrorOf } from '../../models/api-error.model';
 import { AlertSeverity } from '../../models/alert.model';
-import { ClinicSettings, ClinicSettingsRequest, Language } from '../../models/settings.model';
+import { CONSENT_REGRANT_POLICIES, ClinicSettings, ClinicSettingsRequest, ConsentRegrantPolicy, Language } from '../../models/settings.model';
 
 export type SettingsTab = 'clinic' | 'staff' | 'notifications' | 'rules' | 'retention' | 'access';
 export const SETTINGS_TABS: { key: SettingsTab; label: TKey }[] = [
@@ -15,7 +15,7 @@ export const SETTINGS_TABS: { key: SettingsTab; label: TKey }[] = [
   { key: 'rules', label: 'settings.tab.rules' }, { key: 'retention', label: 'settings.tab.retention' }, { key: 'access', label: 'settings.tab.access' }
 ];
 
-interface ClinicForm { name: string; addressLine: string; city: string; province: string; postalCode: string; phone: string; defaultLanguage: Language; collectGender: boolean; collectAddress: boolean }
+interface ClinicForm { name: string; addressLine: string; city: string; province: string; postalCode: string; phone: string; defaultLanguage: Language; collectGender: boolean; collectAddress: boolean; consentRegrantPolicy: ConsentRegrantPolicy | null }
 
 @Component({
   selector: 'app-settings',
@@ -25,7 +25,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
   readonly tabs = SETTINGS_TABS;
   tab: SettingsTab = 'clinic';
   current: ClinicSettings | null = null;
-  form: ClinicForm = { name: '', addressLine: '', city: '', province: 'QC', postalCode: '', phone: '', defaultLanguage: 'FR', collectGender: false, collectAddress: false };
+  form: ClinicForm = { name: '', addressLine: '', city: '', province: 'QC', postalCode: '', phone: '', defaultLanguage: 'FR', collectGender: false, collectAddress: false, consentRegrantPolicy: null };
+  readonly regrantPolicies = CONSENT_REGRANT_POLICIES;
   loadError = false;
   saving = false;
   saved = false;
@@ -60,12 +61,17 @@ export class SettingsComponent implements OnInit, OnDestroy {
         if (!this.formTouched) {
           this.form = {
             name: c.name, addressLine: c.addressLine ?? '', city: c.city ?? '', province: c.province, postalCode: c.postalCode ?? '',
-            phone: c.phone ?? '', defaultLanguage: c.defaultLanguage, collectGender: !!c.collectGender, collectAddress: !!c.collectAddress
+            phone: c.phone ?? '', defaultLanguage: c.defaultLanguage, collectGender: !!c.collectGender, collectAddress: !!c.collectAddress,
+            consentRegrantPolicy: c.consentRegrantPolicy ?? null
           };
         }
       },
       error: () => (this.loadError = true)
     }));
+  }
+
+  policyLabel(p: ConsentRegrantPolicy): TKey {
+    return p === 'SECOND_PERSON' ? 'settings.consentRegrant.SECOND_PERSON' : 'settings.consentRegrant.CONFIRM_WITH_REASON';
   }
 
   /* ---------- tabs ---------- */
@@ -105,7 +111,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
     return {
       name: f.name.trim(), addressLine: opt(f.addressLine), city: opt(f.city), province: f.province.trim().toUpperCase(),
       postalCode: opt(f.postalCode), phone: opt(f.phone), defaultLanguage: f.defaultLanguage, notifySeverities: severities,
-      collectGender: f.collectGender, collectAddress: f.collectAddress
+      collectGender: f.collectGender, collectAddress: f.collectAddress,
+      // an old payload without the member sends nothing (null would mean unchanged anyway, but never invent a value)
+      ...(f.consentRegrantPolicy ? { consentRegrantPolicy: f.consentRegrantPolicy } : {})
     };
   }
 

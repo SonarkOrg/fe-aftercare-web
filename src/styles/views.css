@@ -376,6 +376,9 @@ app-actor-select { display: flex; flex-direction: column; gap: 6px; }
 .collect-group, .wording-group { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
 .collect-group legend, .wording-group legend { padding: 0; margin-bottom: 4px; font: 600 14px/1.3 var(--font-display); }
 .wording-group .radio-row { min-height: 44px; }
+.basis-group .radio-row { min-height: 44px; }
+.regrant-group .radio-row { min-height: 44px; }
+.regrant-group .radio-row input { flex: none; }
 
 /* PRIV-A-40 privacy gates card, PRIV-A-23 access-moved card */
 .privacy-gates .gate-row { padding: 16px 0; display: grid; gap: 8px; justify-items: start; }
@@ -387,3 +390,4 @@ app-actor-select { display: flex; flex-direction: column; gap: 6px; }
 .privacy-gates .form-group { width: 100%; max-width: 520px; }
 .privacy-gates .btn { min-height: 44px; }
 .access-moved .access-moved__link { display: inline-flex; align-items: center; min-height: 44px; }
+.msg-context select.select { width: 100%; height: 44px; min-height: 44px; }

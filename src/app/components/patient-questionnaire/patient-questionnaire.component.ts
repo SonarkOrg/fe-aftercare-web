@@ -53,8 +53,13 @@ export class PatientQuestionnaireComponent implements OnInit {
     return this.session?.kind === 'FOLLOW_UP_CHECKIN';
   }
 
+  /** False when the link does not open the message thread (A-44); an old payload without the member counts as true. */
+  get messagesEnabled(): boolean {
+    return this.session?.messagesEnabled !== false;
+  }
+
   get tabsVisible(): boolean {
-    return this.state !== 'loading' && this.state !== 'invalid';
+    return this.state !== 'loading' && this.state !== 'invalid' && this.messagesEnabled;
   }
 
   get title(): string {
@@ -112,12 +117,18 @@ export class PatientQuestionnaireComponent implements OnInit {
         this.session = s;
         this.current = null;
         this.state = s.submitted ? 'already' : 'form';
+        if (s.messagesEnabled === false) {
+          // This link never opens the thread: no tab, no count, and a ?tab=messages deep link stays on the questionnaire.
+          this.tab = 'questionnaire';
+          this.pendingMessagesTab = false;
+          this.unread = 0;
+        }
         if (s.submitted) {
           this.focusStatus();
         }
         // Unread badge for the Messages tab through a count-only call (never the thread itself); a failure is
         // ignored (the tab still shows). When the page opens on the Messages tab that view loads the thread.
-        if (this.tab !== 'messages') {
+        if (this.tab !== 'messages' && s.messagesEnabled !== false) {
           this.messages.unreadCount(this.code).subscribe({ next: c => (this.unread = this.tab === 'messages' ? 0 : c.unreadCount), error: () => { /* ignore */ } });
         }
       },

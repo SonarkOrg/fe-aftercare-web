@@ -6,9 +6,9 @@ import { PatientService } from '../../Services/Patient.service';
 import { ApiErrorsService } from '../../i18n/api-errors';
 import { I18nService } from '../../i18n/i18n.service';
 import { apiErrorOf } from '../../models/api-error.model';
-import { Message } from '../../models/message.model';
+import { Message, MessageContext } from '../../models/message.model';
 import { ChipSpec, messagingChip } from '../status';
-import { DayGroup, fmtTime, groupByDay } from '../messages.util';
+import { DayGroup, fmtDayShort, fmtTime, groupByDay } from '../messages.util';
 
 export const MESSAGE_MAX = 2000;
 
@@ -30,6 +30,9 @@ export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
   items: Message[] = [];
   groups: DayGroup<Message>[] = [];
   hasMore = false;
+  contexts: MessageContext[] = [];
+  /** `KIND:id` of the context chosen in the composer select (only used with two or more open contexts). */
+  chosen = '';
   open = true;
   openUntil: string | null = null;
   loading = true;
@@ -63,6 +66,46 @@ export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
     return fmtTime(m.sentAt, this.i18n.lang);
   }
 
+  /** Contexts a message sent now would reach, newest first (the API orders them). */
+  get openContexts(): MessageContext[] {
+    return this.contexts.filter(c => c.open);
+  }
+
+  get showPicker(): boolean {
+    return this.openContexts.length >= 2;
+  }
+
+  key(c: MessageContext): string {
+    return c.kind + ':' + c.id;
+  }
+
+  label(c: MessageContext): string {
+    return c.kind === 'FOLLOW_UP'
+      ? this.i18n.t('messages.context.followUp', { specialty: c.specialty ? this.i18n.t('enum.specialty.' + c.specialty) : '' })
+      : this.i18n.t('messages.context.appointment', { date: c.scheduledAt ? fmtDayShort(c.scheduledAt, this.i18n.lang) : '' });
+  }
+
+  /** Keeps the choice while it is still open, else falls back to the newest open context. */
+  private syncChoice(): void {
+    const open = this.openContexts;
+    if (!open.some(c => this.key(c) === this.chosen)) {
+      this.chosen = open.length ? this.key(open[0]) : '';
+    }
+  }
+
+  /** « Follow-up — Visceral surgery », « Appointment on 14 Nov » or « No context » (legacy); null while the API sends no contexts. */
+  contextLabel(m: Message): string | null {
+    if (!this.contexts.length) {
+      return null;
+    }
+    const c = m.followUpId != null ? this.contexts.find(x => x.kind === 'FOLLOW_UP' && x.id === m.followUpId)
+      : m.appointmentId != null ? this.contexts.find(x => x.kind === 'APPOINTMENT' && x.id === m.appointmentId) : undefined;
+    if (!c) {
+      return this.i18n.t('messages.context.none');
+    }
+    return this.label(c);
+  }
+
   who(m: Message): string {
     return m.senderName ?? this.i18n.t(m.sender === 'PATIENT' ? 'common.patient' : 'thread.staff');
   }
@@ -85,6 +128,8 @@ export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
       this.sendError = null;
       this.sending = false;
       this.hasMore = false;
+      this.contexts = [];
+      this.chosen = '';
       this.open = true;
       this.openUntil = null;
       this.name = this.patientName;
@@ -116,6 +161,8 @@ export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
         }
         this.items = t.items;
         this.hasMore = t.hasMore;
+        this.contexts = t.contexts ?? [];
+        this.syncChoice();
         this.open = t.messagingOpen;
         this.openUntil = t.messagingOpenUntil;
         this.loading = false;
@@ -164,6 +211,8 @@ export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
         }
         const before = this.items.length;
         this.items = this.merge(this.items, t.items);
+        this.contexts = t.contexts ?? this.contexts;
+        this.syncChoice();
         this.open = t.messagingOpen;
         this.openUntil = t.messagingOpenUntil;
         this.regroup();
@@ -227,6 +276,15 @@ export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
+  /** Only with a picker (two open contexts); with one the API already knows where the message goes. */
+  private sendContext(): { followUpId?: number; appointmentId?: number } | undefined {
+    if (!this.showPicker) {
+      return undefined;
+    }
+    const [kind, id] = this.chosen.split(':');
+    return kind === 'FOLLOW_UP' ? { followUpId: Number(id) } : kind === 'APPOINTMENT' ? { appointmentId: Number(id) } : undefined;
+  }
+
   send(): void {
     if (!this.canSend) {
       return;
@@ -234,7 +292,7 @@ export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
     const pid = this.patientId;
     this.sending = true;
     this.sendError = null;
-    this.messages.send(pid, this.draft.trim()).subscribe({
+    this.messages.send(pid, this.draft.trim(), this.sendContext()).subscribe({
       next: m => {
         if (pid !== this.patientId) {
           return; // the patient changed meanwhile: this reply belongs to another thread

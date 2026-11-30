@@ -138,6 +138,45 @@ describe('SettingsComponent', () => {
       expect(q<HTMLInputElement>('#c-collect-gender').checked).toBeTrue();
     });
 
+    it('A-45: has two re-grant radios, SECOND_PERSON by default, with the privacy officer help text', async () => {
+      await init({ ...CLINIC, consentRegrantPolicy: 'SECOND_PERSON' });
+      expect(q('.regrant-group legend').textContent!.trim()).toBe('Consent after a contact change');
+      expect(Array.from(el.querySelectorAll('.regrant-group .radio-row')).map(l => l.textContent!.trim())).toEqual([
+        'Another staff member must record it', 'The same person may record it, with a reason and a confirmation']);
+      expect(q<HTMLInputElement>('input[name=consentRegrantPolicy][value=SECOND_PERSON]').checked).toBeTrue();
+      expect(q('#c-regrant-help').textContent).toContain('a front desk run by one person');
+      expect(q('#c-regrant-help').textContent).toContain('privacy officer');
+    });
+
+    it('A-45: sends the chosen consentRegrantPolicy with the PUT', async () => {
+      await init({ ...CLINIC, consentRegrantPolicy: 'SECOND_PERSON' });
+      q<HTMLInputElement>('input[name=consentRegrantPolicy][value=CONFIRM_WITH_REASON]').click();
+      await settle();
+      q<HTMLButtonElement>('.save-clinic').click();
+      const r = http.expectOne(`${api}/settings/clinic`);
+      expect(r.request.body.consentRegrantPolicy).toBe('CONFIRM_WITH_REASON');
+      r.flush({ ...CLINIC, consentRegrantPolicy: 'CONFIRM_WITH_REASON' });
+      await settle();
+      expect(q<HTMLInputElement>('input[name=consentRegrantPolicy][value=CONFIRM_WITH_REASON]').checked).toBeTrue();
+    });
+
+    it('A-45: an old payload without the member shows no radios and sends none (never null)', async () => {
+      await init({ ...CLINIC, consentRegrantPolicy: undefined });
+      expect(el.querySelector('.regrant-group')).toBeNull();
+      q<HTMLButtonElement>('.save-clinic').click();
+      const r = http.expectOne(`${api}/settings/clinic`);
+      expect('consentRegrantPolicy' in r.request.body).toBeFalse();
+      r.flush({ ...CLINIC, consentRegrantPolicy: undefined });
+    });
+
+    it('A-45: an alert-toggle save leaves the policy out (unchanged)', async () => {
+      await init({ ...CLINIC, consentRegrantPolicy: 'CONFIRM_WITH_REASON' });
+      component.toggle('HIGH', false);
+      const r = http.expectOne(`${api}/settings/clinic`);
+      expect('consentRegrantPolicy' in r.request.body).toBeFalse();
+      r.flush({ ...CLINIC, consentRegrantPolicy: 'CONFIRM_WITH_REASON' });
+    });
+
     it('saves the full body (blank optional fields as null, province upper-cased) and confirms with a status banner', async () => {
       await init();
       await type('#c-name', 'Clinique Nord');
@@ -152,7 +191,7 @@ describe('SettingsComponent', () => {
       expect(r.request.method).toBe('PUT');
       expect(r.request.body).toEqual({
         name: 'Clinique Nord', addressLine: null, city: 'Montréal', province: 'ON', postalCode: 'H2X 1Y4', phone: '514-555-0100',
-        defaultLanguage: 'EN', notifySeverities: ['HIGH', 'MEDIUM'], collectGender: false, collectAddress: false
+        defaultLanguage: 'EN', notifySeverities: ['HIGH', 'MEDIUM'], collectGender: false, collectAddress: false, consentRegrantPolicy: 'SECOND_PERSON'
       });
       r.flush({ ...CLINIC, name: 'Clinique Nord', updatedAt: '2026-10-15T14:00:00Z', updatedByName: 'Dev Nurse' });
       await settle();

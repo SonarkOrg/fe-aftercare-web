@@ -14,7 +14,13 @@ describe('audit actions', () => {
   it('includes the actions of the audit coverage work', () => {
     for (const a of ['PATIENT_LIST_VIEWED', 'PATIENT_DATA_VIEWED', 'AGGREGATE_VIEWED', 'FOLLOW_UP_CREATED', 'FOLLOW_UP_CLOSED',
       'APPOINTMENT_CREATED', 'APPOINTMENT_UPDATED', 'APPOINTMENT_STATUS_CHANGED', 'APPOINTMENT_DELETED', 'ALERT_ACKNOWLEDGED',
-      'ALERT_RESOLVED', 'LINK_OPENED', 'LINK_SUBMITTED', 'LINK_THREAD_VIEWED', 'LINK_LOOKUP_FAILED']) {
+      'ALERT_RESOLVED', 'LINK_OPENED', 'LINK_SUBMITTED', 'LINK_THREAD_VIEWED', 'LINK_LOOKUP_FAILED', 'ACCESS_LINK_CODE_SHOWN', 'ACCESS_LINK_CODE_COPIED', 'CONTACT_CONSENT_REGRANTED', 'CONTACT_CHANGE_NOTICE_QUEUED']) {
+      expect(AUDIT_ACTIONS as string[]).toContain(a);
+    }
+  });
+
+  it('includes the staff limit and security signal actions (PRIV-A-05)', () => {
+    for (const a of ['STAFF_LIMIT_REACHED', 'SECURITY_SIGNAL_ACKNOWLEDGED']) {
       expect(AUDIT_ACTIONS as string[]).toContain(a);
     }
   });

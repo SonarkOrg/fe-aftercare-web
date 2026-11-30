@@ -28,4 +28,15 @@ describe('AccessLinkService (PRIV-A-06 contract)', () => {
     }
     expect(seen).toEqual([1, 0, 3]);
   });
+
+  it('reports a copied code with no body (A-44), one POST per call', () => {
+    svc.copiedFollowUp(3).subscribe();
+    svc.copiedAppointment(4).subscribe();
+    for (const url of [`${api}/follow-ups/3/access-code/copied`, `${api}/appointments/4/access-code/copied`]) {
+      const req = http.expectOne(url);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBeNull();
+      req.flush(null, { status: 204, statusText: 'No Content' });
+    }
+  });
 });

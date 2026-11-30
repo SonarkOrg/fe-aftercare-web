@@ -43,7 +43,7 @@
       <app-send-link *ngIf="consent === 'GRANTED' && !contactMissing" kind="appointment" [targetId]="row.appointmentId" [patientId]="row.patient.id"></app-send-link>
       <button type="button" class="btn btn--secondary fd-new-link" *ngIf="canNewLink" [disabled]="busy" (click)="newLink()"><app-icon name="link" [size]="16"></app-icon>{{ 'dashboard.menu.newLink' | t }}</button>
     </div>
-    <app-access-link *ngIf="code" [code]="code"></app-access-link>
+    <app-access-link *ngIf="code" [code]="code" kind="appointment" [targetId]="row.appointmentId"></app-access-link>
   </ng-container>
 
   <div class="btn-row fd-panel__links fd-walkin-link" *ngIf="walkInLink && !readOnly">

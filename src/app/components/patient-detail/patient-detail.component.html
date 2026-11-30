@@ -125,7 +125,7 @@
             </ng-container>
             <div class="banner banner--info" id="link-notice" role="status" *ngIf="linkNotice"><span class="banner__glyph" aria-hidden="true">ℹ</span><span>{{ linkNotice }}</span></div>
             <p *ngIf="!current">{{ 'status.reason.noFollowUp' | t }}.</p>
-            <app-access-link *ngIf="accessCode" [code]="accessCode"></app-access-link>
+            <app-access-link *ngIf="accessCode && accessCodeFollowUpId !== null" [code]="accessCode" kind="followUp" [targetId]="accessCodeFollowUpId"></app-access-link>
             <div *ngIf="canEnroll && permissions.can('CLINICAL_WRITE')" class="enroll">
               <h3 class="enroll-title">{{ 'followUp.enroll' | t }}</h3>
               <app-follow-up-form [patientId]="patientId" (created)="onEnrolled($event)"></app-follow-up-form>
@@ -208,6 +208,11 @@
     <!-- Access log -->
     <div *ngIf="show('audit')" class="tabpanel" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" tabindex="0" [hidden]="tab !== 'audit'">
       <app-patient-audit *ngIf="visited.has('audit')" [patientId]="patientId"></app-patient-audit>
+    </div>
+
+    <!-- Communications outside the clinic (PRIV-A-25) -->
+    <div *ngIf="show('communications')" class="tabpanel" id="panel-communications" role="tabpanel" aria-labelledby="tab-communications" tabindex="0" [hidden]="tab !== 'communications'">
+      <app-patient-communications *ngIf="visited.has('communications')" [patientId]="patientId"></app-patient-communications>
     </div>
 
     <!-- Check-ins -->

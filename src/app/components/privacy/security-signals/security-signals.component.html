@@ -1,0 +1,35 @@
+<section class="card security-signals" aria-labelledby="sig-title">
+  <div class="card__header"><h2 id="sig-title" class="card__title--sm">{{ 'signals.title' | t }}</h2></div>
+  <p class="helper-line audit-help"><span aria-hidden="true">ℹ</span> {{ 'signals.help' | t }}</p>
+
+  <div class="banner banner--error" role="alert" *ngIf="errorMessage"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ errorMessage }} <button type="button" class="btn btn--ghost sig-retry" (click)="load()">{{ 'common.retry' | t }}</button></span></div>
+  <div *ngIf="loading" aria-busy="true"><span class="sr-only">{{ 'common.loading' | t }}</span><div class="skeleton skeleton--row"></div></div>
+
+  <div class="audit-table audit-table--stack" *ngIf="!loading && signals.length > 0">
+    <div class="table-scroll">
+      <table class="table">
+        <caption class="sr-only">{{ 'signals.title' | t }}</caption>
+        <thead><tr><th scope="col">{{ 'signals.col.day' | t }}</th><th scope="col">{{ 'signals.col.person' | t }}</th><th scope="col">{{ 'signals.col.kind' | t }}</th><th scope="col">{{ 'signals.col.count' | t }}</th><th scope="col">{{ 'signals.col.status' | t }}</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let s of signals" class="sig-row">
+            <td class="num" [attr.data-label]="'signals.col.day' | t">{{ day(s) }}</td>
+            <td class="al-actor sig-person" [attr.data-label]="'signals.col.person' | t">{{ person(s) }}</td>
+            <td class="al-action" [attr.data-label]="'signals.col.kind' | t"><app-status-chip size="sm" [spec]="chip(s.kind)"></app-status-chip></td>
+            <td class="sig-count" [attr.data-label]="'signals.col.count' | t">{{ s.threshold === null ? s.observed : ('signals.count' | t:{ observed: s.observed, threshold: s.threshold }) }}</td>
+            <td [attr.data-label]="'signals.col.status' | t">
+              <ng-container *ngIf="s.acknowledged; else todo">
+                <app-status-chip size="sm" [spec]="seenChip"></app-status-chip>
+                <span *ngIf="s.acknowledgedByName"> {{ s.acknowledgedByName }}</span>
+              </ng-container>
+              <ng-template #todo>
+                <button type="button" class="btn btn--secondary sig-ack" [disabled]="busyId !== null" [attr.aria-label]="ackAria(s)" (click)="acknowledge(s)">{{ 'signals.ack' | t }}</button>
+              </ng-template>
+              <div class="field-error sig-row-error" role="alert" *ngIf="rowError && rowError.id === s.id">{{ rowError.text }}</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <p class="muted empty-line sig-empty" *ngIf="!loading && !errorMessage && signals.length === 0">{{ 'signals.none' | t }}</p>
+</section>

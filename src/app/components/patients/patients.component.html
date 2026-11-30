@@ -2,7 +2,7 @@
   <section class="hero">
     <div>
       <h1 class="hero__title">{{ 'page.patients' | t }}</h1>
-      <p class="hero__sub" *ngIf="!loading && !errorMessage">{{ 'patients.count' | t:{ count: rows.length } }}<ng-container *ngIf="clinical"> · {{ 'patients.activeCount' | t:{ count: activeCount } }}</ng-container></p>
+      <p class="hero__sub" *ngIf="!loading && !errorMessage">{{ (hasMore ? 'patients.list.countMore' : 'patients.count') | t:{ count: rows.length } }}<ng-container *ngIf="clinical && !hasMore"> · {{ 'patients.activeCount' | t:{ count: activeCount } }}</ng-container></p>
     </div>
     <div class="hero__actions">
       <button type="button" id="open-add-patient" class="btn btn--accent" *appCan="'PATIENT_WRITE'" #addBtn (click)="openDrawer(addBtn)"><app-icon name="plus" [size]="16"></app-icon>{{ 'dashboard.addPatient' | t }}</button>
@@ -44,29 +44,31 @@
       </button>
     </div>
   </div>
+  <div class="banner banner--info search-min" role="status" *ngIf="searchTooShort"><span class="banner__glyph" aria-hidden="true">ℹ</span><span>{{ 'patients.list.searchMin' | t }}</span></div>
   <div class="banner banner--info card-hint" role="status" *ngIf="cardHint"><span class="banner__glyph" aria-hidden="true">ℹ</span><span>{{ 'patients.search.cardHint' | t }}</span></div>
 
   <ng-template #dupHost></ng-template>
   <ng-template #drawerHost></ng-template>
 
   <ng-container *ngIf="!duplicatesView">
-  <p class="sr-only" aria-live="polite">{{ 'patients.shown' | t:{ count: visible.length, total: rows.length, sort: sortLabel, dir: sortDirText() } }}</p>
+  <p class="sr-only" aria-live="polite" *ngIf="!hasMore">{{ 'patients.shown' | t:{ count: visible.length, total: rows.length, sort: sortLabel, dir: sortDirText() } }}</p>
+  <p class="sr-only" aria-live="polite" *ngIf="hasMore">{{ 'patients.shownMore' | t:{ count: visible.length, sort: sortLabel, dir: sortDirText() } }}</p>
 
   <div *ngIf="loading" aria-busy="true">
     <span class="sr-only">{{ 'common.loading' | t }}</span>
     <div class="skeleton skeleton--row" *ngFor="let i of [1, 2, 3, 4, 5]"></div>
   </div>
 
-  <div class="card empty" *ngIf="!loading && !errorMessage && rows.length === 0">
+  <div class="card empty" *ngIf="!loading && !errorMessage && rows.length === 0 && !loadedTerm">
     <span class="empty__glyph" aria-hidden="true">—</span>
     <p class="empty__title">{{ 'patients.empty.title' | t }}</p>
     <p class="empty__text">{{ 'patients.empty.text' | t }}</p>
     <button type="button" class="btn btn--primary" *appCan="'PATIENT_WRITE'" (click)="openDrawer($any($event.target))">{{ 'dashboard.addPatient' | t }}</button>
   </div>
 
-  <div class="card empty" *ngIf="!loading && !errorMessage && rows.length > 0 && visible.length === 0">
+  <div class="card empty" *ngIf="!loading && !errorMessage && ((rows.length > 0 && visible.length === 0) || (rows.length === 0 && loadedTerm))">
     <span class="empty__glyph" aria-hidden="true">—</span>
-    <p class="empty__title">{{ 'patients.noMatch' | t }}</p>
+    <p class="empty__title">{{ (rows.length === 0 ? 'patients.list.noMatch' : 'patients.noMatch') | t }}</p>
     <button type="button" class="btn btn--ghost" (click)="clearFilters()">{{ 'patients.clearFilters' | t }}</button>
   </div>
 
@@ -82,7 +84,11 @@
           <app-avatar [id]="r.patient.id" [initials]="r.initials" size="md"></app-avatar>
           <div class="prow__id">
             <a class="prow__name" [routerLink]="['/patients', r.patient.id]">{{ r.name }}</a>
-            <div class="row__sub">{{ r.patient.email || '—' }}</div>
+            <div class="row__sub prow__contact">
+              <app-status-chip *ngIf="r.patient.hasEmail" class="chip-email" [spec]="emailChip"></app-status-chip>
+              <app-status-chip *ngIf="r.patient.hasPhone" class="chip-phone" [spec]="phoneChip"></app-status-chip>
+              <span *ngIf="!r.patient.hasEmail && !r.patient.hasPhone">—</span>
+            </div>
           </div>
         </div>
         <div class="prow__status" *ngIf="clinical">
@@ -127,6 +133,9 @@
       </li>
     </ul>
   </section>
+  <div class="list-more" *ngIf="!loading && hasMore">
+    <button type="button" id="patients-more" class="btn btn--secondary" [disabled]="loadingMore" (click)="more()">{{ 'patients.list.more' | t }}</button>
+  </div>
   </ng-container>
   <ng-template #dash>—</ng-template>
 </div>

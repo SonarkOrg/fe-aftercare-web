@@ -37,6 +37,12 @@
         <p class="helper-line" id="c-collect-help"><span aria-hidden="true">ℹ</span> {{ 'settings.clinic.collectHelp' | t }}</p>
         <span class="field-error" *ngIf="errors['collectGender']">{{ errors['collectGender'] }}</span>
       </fieldset>
+      <fieldset class="collect-group regrant-group" *ngIf="form.consentRegrantPolicy">
+        <legend>{{ 'settings.consentRegrant' | t }}</legend>
+        <label class="radio-row" *ngFor="let p of regrantPolicies"><input type="radio" name="consentRegrantPolicy" [value]="p" [attr.value]="p" [(ngModel)]="form.consentRegrantPolicy" (ngModelChange)="touch()" aria-describedby="c-regrant-help"> {{ policyLabel(p) | t }}</label>
+        <p class="helper-line" id="c-regrant-help"><span aria-hidden="true">ℹ</span> {{ 'settings.consentRegrant.help' | t }}</p>
+        <span class="field-error" *ngIf="errors['consentRegrantPolicy']">{{ errors['consentRegrantPolicy'] }}</span>
+      </fieldset>
       <button type="submit" class="btn btn--accent save-clinic" [disabled]="!current || saving">{{ (saving ? 'common.saving' : 'common.save') | t }}</button>
     </form>
     <app-privacy-gates></app-privacy-gates>
