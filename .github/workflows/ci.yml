@@ -1,0 +1,63 @@
+# PRIV-A-47 (EFVP A-47, risk R-48): first CI pipeline of the web repo.
+# - build-test: npm ci from the lock file, production build (initial bundle size reported, budget warning fails),
+#   i18n check, tests of the CI scripts, Karma headless.
+# - dependency-audit: `npm audit --omit=dev` through the waiver file (docs/security/dependency-waivers.md).
+# Action versions are exact tags; resolving them to commit SHAs is an operator step (aftercare-api docs/deployment/dependency-updates.md).
+# Not yet here: `npm run check:csp` (PRIV-A-18) and `npm run check:data` (PRIV-A-28). Those scripts do not exist; add each
+# as a step after "i18n check" in build-test when its ticket lands, and add it to scripts/ci-workflow.test.mjs.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build, i18n and unit tests (Node 20)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '20.18.1'
+          cache: npm
+      - name: Install from the lock file
+        run: npm ci
+      - name: Production build (initial bundle size, budget)
+        shell: bash
+        run: |
+          npm run build 2>&1 | tee build.log
+          # The 650 kB budget in angular.json is warning-only, so the exit code alone would hide an overrun.
+          grep 'Initial total' build.log | tee -a "$GITHUB_STEP_SUMMARY"
+          if grep -qi 'exceeded maximum budget' build.log; then echo 'initial bundle budget exceeded'; exit 1; fi
+      - name: i18n check (0 findings)
+        run: npm run i18n:check
+      - name: Tests of the CI scripts
+        run: npm run test:scripts
+      - name: Unit tests (Karma, headless)
+        run: npx ng test --watch=false --karma-config=karma.ci.conf.js
+
+  dependency-audit:
+    name: Dependency audit (High and Critical block)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '20.18.1'
+      # npm audit reads package-lock.json, so no install is needed.
+      - name: Audit through the waiver file (waivers last at most 30 days)
+        run: npm run audit:gate

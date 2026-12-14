@@ -1,0 +1,56 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "zzz-a": {
+      "name": "zzz-a",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1,
+          "name": "zzz-a",
+          "dependency": "zzz-a",
+          "title": "Fixture advisory (not real)",
+          "url": "https://github.com/advisories/GHSA-zzzz-0005-both",
+          "cwe": [],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<1",
+          "severity": "high"
+        }
+      ],
+      "effects": [],
+      "range": "*",
+      "nodes": [],
+      "fixAvailable": true
+    },
+    "zzz-b": {
+      "name": "zzz-b",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1,
+          "name": "zzz-b",
+          "dependency": "zzz-b",
+          "title": "Fixture advisory (not real)",
+          "url": "https://github.com/advisories/GHSA-zzzz-0005-both",
+          "cwe": [],
+          "cvss": {
+            "score": 0,
+            "vectorString": null
+          },
+          "range": "<1",
+          "severity": "high"
+        }
+      ],
+      "effects": [],
+      "range": "*",
+      "nodes": [],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {}
+}
