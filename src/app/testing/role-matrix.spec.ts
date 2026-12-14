@@ -29,6 +29,7 @@ const GRID: Record<Permission, [boolean, boolean, boolean, boolean]> = {
   FORMS_READ: [true, true, true, true],
   REPORTS_READ: [true, true, true, false],
   AUDIT_READ: [true, false, false, false],
+  RESTRICTION_MANAGE: [true, false, false, false],
   STAFF_READ: [true, true, true, true],
   STAFF_MANAGE: [true, false, false, false],
   SETTINGS_READ: [true, true, true, true],

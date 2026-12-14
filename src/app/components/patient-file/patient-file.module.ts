@@ -16,11 +16,13 @@ import { PatientEditComponent } from './patient-edit/patient-edit.component';
 import { PatientNotificationsComponent } from './patient-notifications/patient-notifications.component';
 import { PatientDocumentsComponent } from './patient-documents/patient-documents.component';
 import { PatientMedicalComponent } from './patient-medical/patient-medical.component';
+import { PatientRestrictionsComponent } from './patient-restrictions/patient-restrictions.component';
+import { RestrictedPanelComponent } from './restricted-panel/restricted-panel.component';
 import { PatientTimelineComponent } from './patient-timeline/patient-timeline.component';
 
 /** The patient file: lazy-loaded so the initial bundle stays small. */
 @NgModule({
-  declarations: [PatientDetailComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent, PatientAuditComponent, PatientNotificationsComponent, PatientEditComponent, PatientCommunicationsComponent],
+  declarations: [PatientDetailComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent, PatientAuditComponent, PatientNotificationsComponent, PatientEditComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent],
   imports: [
     SharedModule, MenusModule, MessagingModule, SendLinkComponent, ActorSelectComponent,
     RouterModule.forChild([{ path: '', component: PatientDetailComponent, data: { title: 'page.patient', parent: { label: 'page.patients', link: '/patients' } } }])

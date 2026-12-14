@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
+import { RestrictionSignalService } from '../Services/RestrictionSignal.service';
 import { ForbiddenInterceptor } from './forbidden.interceptor';
 import { Permissions } from './permissions.service';
 
@@ -34,6 +35,16 @@ describe('ForbiddenInterceptor', () => {
     mock.expectOne(url).flush(payload, { status, statusText: 'err' });
     return caught as { status: number; error: unknown } | null;
   };
+
+  it('RESTRICTED announces the patient and the details, does not navigate, and still rethrows', () => {
+    const seen: unknown[] = [];
+    TestBed.inject(RestrictionSignalService).restricted$.subscribe(x => seen.push(x));
+    const err = fail(`${api}/patients/5/messages`, 403, { ...body('RESTRICTED'), details: { sections: ['MESSAGES'], overridable: true } });
+    expect(seen).toEqual([{ patientId: 5, state: { sections: ['MESSAGES'], overridable: true } }]);
+    expect(err!.status).toBe(403);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+  });
 
   it('NOT_STAFF on a staff call forgets the member, goes to /not-staff and still rethrows', () => {
     const err = fail(`${api}/patients`, 403, body('NOT_STAFF'));

@@ -1,0 +1,92 @@
+<section class="card card--list rest-card">
+  <div class="card__head rest-head">
+    <h2 class="card__title--sm">{{ 'restrict.title' | t }} <span class="badge">{{ active.length }}</span></h2>
+    <button #addBtn type="button" class="btn btn--accent btn--sm rest-add" (click)="openAdd(addBtn)"><span>{{ 'restrict.add' | t }}</span></button>
+  </div>
+  <p class="helper-line"><span aria-hidden="true">ℹ</span> {{ 'restrict.help' | t }}</p>
+
+  <div class="banner banner--error" role="alert" *ngIf="loadError"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ 'restrict.loadError' | t }} <button type="button" class="btn btn--ghost btn--sm rest-retry" (click)="load()">{{ 'common.retry' | t }}</button></span></div>
+  <div class="banner banner--error" role="alert" *ngIf="actionError"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ actionError }}</span></div>
+
+  <div *ngIf="loading" aria-busy="true"><span class="sr-only">{{ 'common.loading' | t }}</span><div class="skeleton skeleton--row"></div></div>
+  <p class="muted empty-line" *ngIf="!loading && !loadError && rows.length === 0">{{ 'restrict.none' | t }}</p>
+  <ul class="rows" *ngIf="rows.length > 0">
+    <li class="row rest-row" *ngFor="let r of rows" [class.rest-row--revoked]="r.revokedAt">
+      <span class="row__main">
+        <span class="row__name">{{ targetName(r) }} <span class="muted" *ngIf="r.targetKind === 'ROLE'">· {{ 'restrict.target.role' | t }}</span></span>
+        <span class="row__sub">{{ 'restrict.rowSections' | t:{ sections: sectionsText(r.sections) } }}</span>
+        <span class="row__sub" *ngIf="r.noticeReference">{{ 'restrict.rowNoticeRef' | t:{ date: r.noticeReceivedOn, ref: r.noticeReference } }}</span>
+        <span class="row__sub" *ngIf="!r.noticeReference">{{ 'restrict.rowNotice' | t:{ date: r.noticeReceivedOn } }}</span>
+        <span class="row__sub" *ngIf="r.recordedByName">{{ 'restrict.recordedBy' | t:{ name: r.recordedByName, date: when(r.recordedAt) } }}</span>
+        <span class="row__sub" *ngIf="r.revokedAt">{{ 'restrict.revokedBy' | t:{ name: r.revokedByName || '—', date: when(r.revokedAt) } }}</span>
+      </span>
+      <span class="row__end">
+        <app-status-chip size="sm" [spec]="chip(r)"></app-status-chip>
+        <button type="button" class="btn btn--ghost-danger btn--sm rest-revoke" *ngIf="!r.revokedAt" [attr.aria-label]="'restrict.revokeAria' | t:{ name: targetName(r) }" (click)="revoke(r)">{{ 'restrict.revoke' | t }}</button>
+      </span>
+    </li>
+  </ul>
+</section>
+
+<ng-container *ngIf="drawer">
+  <div class="drawer-backdrop" (click)="closeDrawer()"></div>
+  <div class="drawer" #drawerEl role="dialog" aria-modal="true" aria-labelledby="rest-drawer-title">
+    <form (ngSubmit)="save()" novalidate>
+      <div class="drawer__header">
+        <h2 id="rest-drawer-title">{{ 'restrict.drawerTitle' | t }}</h2>
+        <button type="button" class="btn btn--ghost btn--icon" [attr.aria-label]="'common.close' | t" (click)="closeDrawer()"><app-icon name="close"></app-icon></button>
+      </div>
+      <div class="drawer__body">
+        <div class="banner banner--error" role="alert" *ngIf="banner"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ banner }}</span></div>
+
+        <fieldset class="rest-sections">
+          <legend>{{ 'restrict.target' | t }}</legend>
+          <label class="rest-check"><input type="radio" name="targetKind" value="STAFF" [checked]="form.targetKind === 'STAFF'" (change)="setTargetKind('STAFF')"> {{ 'restrict.target.staff' | t }}</label>
+          <label class="rest-check"><input type="radio" name="targetKind" value="ROLE" [checked]="form.targetKind === 'ROLE'" (change)="setTargetKind('ROLE')"> {{ 'restrict.target.role' | t }}</label>
+        </fieldset>
+        <div class="form-group" *ngIf="form.targetKind === 'STAFF'">
+          <label for="rest-staff">{{ 'restrict.staffSelect' | t }}</label>
+          <select id="rest-staff" name="staffId" [(ngModel)]="form.staffId" [attr.aria-describedby]="errors.target ? 'rest-target-error' : null">
+            <option value="">{{ 'restrict.choose' | t }}</option>
+            <option *ngFor="let s of staff" [ngValue]="s.id">{{ s.displayName }} ({{ roleLabel(s.accessRole) }})</option>
+          </select>
+        </div>
+        <div class="form-group" *ngIf="form.targetKind === 'ROLE'">
+          <label for="rest-role">{{ 'restrict.roleSelect' | t }}</label>
+          <select id="rest-role" name="role" [(ngModel)]="form.role" [attr.aria-describedby]="errors.target ? 'rest-target-error' : null">
+            <option value="">{{ 'restrict.choose' | t }}</option>
+            <option *ngFor="let r of roles" [value]="r">{{ roleLabel(r) }}</option>
+          </select>
+        </div>
+        <span class="field-error" id="rest-target-error" role="alert" *ngIf="errors.target">{{ errors.target }}</span>
+
+        <fieldset class="rest-sections">
+          <legend>{{ 'restrict.sections' | t }}</legend>
+          <label class="rest-check" *ngFor="let s of allSections">
+            <input type="checkbox" [name]="'section-' + s" [id]="'rest-section-' + s" [checked]="isChecked(s)" [disabled]="s !== 'ALL' && isChecked('ALL')" (change)="toggleSection(s, $any($event.target).checked)"> {{ sectionKey[s] | t }}
+          </label>
+          <span class="field-error" id="rest-sections-error" role="alert" *ngIf="errors.sections">{{ errors.sections }}</span>
+        </fieldset>
+
+        <div class="banner banner--warning rest-reception-warning" role="status" *ngIf="receptionWarning"><span class="banner__glyph" aria-hidden="true">●</span><span>{{ 'restrict.receptionWarning' | t }}</span></div>
+
+        <div class="form-group">
+          <label for="rest-date">{{ 'restrict.noticeDate' | t }}</label>
+          <input id="rest-date" name="noticeReceivedOn" type="date" required [max]="today" [(ngModel)]="form.noticeReceivedOn" [attr.aria-describedby]="errors.noticeReceivedOn ? 'rest-date-error' : null">
+          <span class="field-error" id="rest-date-error" role="alert" *ngIf="errors.noticeReceivedOn">{{ errors.noticeReceivedOn }}</span>
+        </div>
+        <div class="form-group">
+          <label for="rest-ref">{{ 'restrict.noticeRef' | t }}</label>
+          <input id="rest-ref" name="noticeReference" type="text" maxlength="120" autocomplete="off" [(ngModel)]="form.noticeReference" aria-describedby="rest-ref-help" >
+          <span class="helper-line" id="rest-ref-help">{{ 'restrict.noticeRefHelp' | t }}</span>
+          <span class="field-error" id="rest-ref-error" role="alert" *ngIf="errors.noticeReference">{{ errors.noticeReference }}</span>
+        </div>
+        <label class="rest-check"><input type="checkbox" id="rest-explained" name="explained" [(ngModel)]="form.explained"> {{ 'restrict.explained' | t }}</label>
+      </div>
+      <div class="drawer__footer">
+        <button type="button" class="btn btn--secondary" (click)="closeDrawer()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn--primary rest-submit" [disabled]="!canSubmit">{{ (saving ? 'restrict.saving' : 'restrict.save') | t }}</button>
+      </div>
+    </form>
+  </div>
+</ng-container>

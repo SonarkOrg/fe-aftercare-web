@@ -4,11 +4,12 @@ import { Router } from '@angular/router';
 import { Observable, catchError, throwError } from 'rxjs';
 import { isStaffApiUrl } from '../auth.config';
 import { apiErrorOf } from '../models/api-error.model';
+import { RestrictionSignalService } from '../Services/RestrictionSignal.service';
 import { Permissions } from './permissions.service';
 
 /**
  * A 403 NOT_STAFF on any staff call means the login lost (or never had) its staff link: forget the member and go to
- * /not-staff. FORBIDDEN passes through for the component to show. Services are resolved lazily: Permissions needs
+ * /not-staff. A RESTRICTED refusal (PRIV-A-07) is also announced to the patient file, which shows its panel. FORBIDDEN passes through for the component to show. Services are resolved lazily: Permissions needs
  * HttpClient, which needs the interceptors.
  */
 @Injectable()
@@ -27,6 +28,14 @@ export class ForbiddenInterceptor implements HttpInterceptor {
           if (!router.url.startsWith('/not-staff')) {
             router.navigateByUrl('/not-staff');
           }
+        }
+        const api = err instanceof HttpErrorResponse && err.status === 403 ? apiErrorOf(err) : null;
+        if (api?.error === 'RESTRICTED') {
+          const id = /\/patients\/(\d+)(\/|$|\?)/.exec(req.url);
+          this.injector.get(RestrictionSignalService).restricted$.next({
+            patientId: id ? Number(id[1]) : null,
+            state: { sections: api.details?.sections ?? [], overridable: api.details?.overridable === true }
+          });
         }
         return throwError(() => err);
       })

@@ -432,6 +432,8 @@ export const CORE_EN = {
   'error.code.ALREADY_ASSIGNED': 'This staff member is already on the care team.',
   'error.code.NOT_STAFF': 'Your login is not linked to an active staff member.',
   'error.code.FORBIDDEN': 'You don\'t have permission for this action.',
+  'error.code.RESTRICTED': 'Access restricted at the patient\'s request.',
+  'error.code.SELF_RESTRICTION': 'Another administrator must change a restriction that names you.',
   'error.code.LAST_ADMIN': 'At least one active administrator is required. Make someone else an admin first.',
   'error.code.NO_CONSENT': 'The patient\'s consent to notifications isn\'t recorded. Update it in Contacts.',
   'error.code.CHANNEL_DISABLED': 'This channel is disabled in Settings.',

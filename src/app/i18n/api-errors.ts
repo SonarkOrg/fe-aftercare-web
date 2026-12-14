@@ -28,6 +28,8 @@ export const ERROR_CODE_KEYS: Record<string, TKey> = {
   ALREADY_ASSIGNED: 'error.code.ALREADY_ASSIGNED',
   NOT_STAFF: 'error.code.NOT_STAFF',
   FORBIDDEN: 'error.code.FORBIDDEN',
+  RESTRICTED: 'error.code.RESTRICTED',
+  SELF_RESTRICTION: 'error.code.SELF_RESTRICTION',
   LAST_ADMIN: 'error.code.LAST_ADMIN',
   NO_CONSENT: 'error.code.NO_CONSENT',
   CHANNEL_DISABLED: 'error.code.CHANNEL_DISABLED',

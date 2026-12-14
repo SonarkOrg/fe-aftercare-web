@@ -13,7 +13,7 @@ import { QuestionnaireFormComponent } from '../../fhir/questionnaire-form/questi
 import { CheckIn } from '../../models/follow-up.model';
 import { AccessLinkComponent } from '../../shared/access-link/access-link.component';
 import { addDays, businessToday } from '../../shared/link.util';
-import { CLINIC, FULL_Q, JANE, alertDto, appointment, careTeamMember, contactPrefs, deskPatient, followUp, medical, conversation, missedAlert, provideCollection, providePermissions } from '../../testing/fixtures';
+import { CLINIC, FULL_Q, JANE, alertDto, appointment, careTeamMember, contactPrefs, deskPatient, followUp, medical, conversation, missedAlert, provideCollection, providePermissions, ROLE_PERMISSIONS } from '../../testing/fixtures';
 import { AccessRole } from '../../models/me.model';
 import { MessageThreadComponent } from '../../shared/message-thread/message-thread.component';
 import { PatientAuditComponent } from '../patient-file/patient-audit/patient-audit.component';
@@ -21,6 +21,11 @@ import { PatientEditComponent } from '../patient-file/patient-edit/patient-edit.
 import { PatientContactsComponent } from '../patient-file/patient-contacts/patient-contacts.component';
 import { PatientDocumentsComponent } from '../patient-file/patient-documents/patient-documents.component';
 import { PatientCommunicationsComponent } from '../patient-file/patient-communications/patient-communications.component';
+import { HTTP_INTERCEPTORS } from '@angular/common/http';
+import { ForbiddenInterceptor } from '../../auth/forbidden.interceptor';
+import { RestrictionSignalService } from '../../Services/RestrictionSignal.service';
+import { PatientRestrictionsComponent } from '../patient-file/patient-restrictions/patient-restrictions.component';
+import { RestrictedPanelComponent } from '../patient-file/restricted-panel/restricted-panel.component';
 import { PatientMedicalComponent } from '../patient-file/patient-medical/patient-medical.component';
 import { PatientTimelineComponent } from '../patient-file/patient-timeline/patient-timeline.component';
 import { AlertTableComponent } from '../alert-table/alert-table.component';
@@ -59,7 +64,7 @@ describe('PatientDetailComponent', () => {
       imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
       declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
-        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
+        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
       providers: [providePermissions('ADMIN'), provideCollection(true, true), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -384,13 +389,13 @@ describe('PatientDetailComponent', () => {
     const flushLazy = () => http.match(() => true).forEach(r => r.flush(
       r.request.url.includes('/audit') ? { items: [], page: 0, size: 50, hasMore: false } : r.request.url.endsWith('/settings/clinic') ? CLINIC : []));
 
-    it('shows the eleven tabs in order with counts only when above zero', () => {
+    it('shows the twelve tabs in order with counts only when above zero', () => {
       init({
         alerts: [alertDto()], appointments: [appointment()], checkIns: [checkIn(1)], followUps: [followUp()],
         inbox: [conversation({ patientId: 9, unreadCount: 4 }), conversation({ patientId: 5, unreadCount: 1 })]
       });
       expect(tabs().map(t => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
-        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages 1', 'Check-ins 1', 'Alerts 1', 'Appointments 1', 'Communications', 'Access log'
+        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages 1', 'Check-ins 1', 'Alerts 1', 'Appointments 1', 'Communications', 'Access restrictions', 'Access log'
       ]);
       expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
     });
@@ -404,7 +409,7 @@ describe('PatientDetailComponent', () => {
     it('shows no count on a tab with nothing to show', () => {
       init();
       expect(tabs().map(t => t.textContent!.trim())).toEqual([
-        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications', 'Access log'
+        'Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications', 'Access restrictions', 'Access log'
       ]);
     });
 
@@ -419,7 +424,7 @@ describe('PatientDetailComponent', () => {
       expect(el.querySelector('#panel-audit app-patient-audit')).toBeNull();
     });
 
-    it('arrow keys move between all eleven tabs', () => {
+    it('arrow keys move between all twelve tabs', () => {
       init();
       const list = el.querySelector('.tabs') as HTMLElement;
       list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -427,7 +432,7 @@ describe('PatientDetailComponent', () => {
       expect(tabs()[1].getAttribute('aria-selected')).toBe('true');
       list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
       fixture.detectChanges();
-      expect(tabs()[10].getAttribute('aria-selected')).toBe('true');
+      expect(tabs()[11].getAttribute('aria-selected')).toBe('true');
       flushLazy(); // the opened tab loads its data
     });
 
@@ -543,7 +548,7 @@ describe('PatientDetailComponent by access role', () => {
   let queryParams$ = new BehaviorSubject(convertToParamMap({}));
 
   const TABS: Record<AccessRole, string[]> = {
-    ADMIN: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications', 'Access log'],
+    ADMIN: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications', 'Access restrictions', 'Access log'],
     PHYSICIAN: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications'],
     NURSE: ['Overview', 'Medical', 'Contacts', 'Timeline', 'Documents', 'Messages', 'Check-ins', 'Alerts', 'Appointments', 'Communications'],
     RECEPTION: ['Overview', 'Contacts', 'Appointments']
@@ -556,8 +561,8 @@ describe('PatientDetailComponent by access role', () => {
       imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
       declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
-        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role, over), provideCollection(true, true), { provide: ActivatedRoute, useValue: { queryParamMap: queryParams$.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
+        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
+      providers: [providePermissions(role, over), provideCollection(true, true), { provide: HTTP_INTERCEPTORS, useClass: ForbiddenInterceptor, multi: true }, { provide: ActivatedRoute, useValue: { queryParamMap: queryParams$.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientDetailComponent);
@@ -634,6 +639,126 @@ describe('PatientDetailComponent by access role', () => {
       expect(el.querySelector('app-patient-communications')).toBeNull();
       expect(http.match(`${api}/patients/5/communications`).length).toBe(0);
       expect(selected()).toBe('Overview');
+    });
+  });
+
+  describe('access restrictions (PRIV-A-07)', () => {
+    const restricted = (overridable: boolean) => ({
+      status: 403, error: 'RESTRICTED', message: 'Access to this file is restricted at the patient\'s request', fieldErrors: {},
+      details: { sections: ['ALL'], overridable }
+    });
+    /** Every read of the file is refused, as the API does for a restricted caller. */
+    function refuseAll(body: object) {
+      http.match(() => true).forEach(r => { if (!r.cancelled) { r.flush(body, { status: 403, statusText: 'Forbidden' }); } });
+      fixture.detectChanges();
+    }
+
+    it('ADMIN: the tab exists, its card is created only after the first open', async () => {
+      await mount('ADMIN');
+      flushClinical();
+      expect(el.querySelector('#tab-restrictions')).not.toBeNull();
+      expect(el.querySelector('app-patient-restrictions')).toBeNull();
+      (el.querySelector('#tab-restrictions') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      http.expectOne(`${api}/patients/5/restrictions`).flush([]);
+      fixture.detectChanges();
+      expect(el.querySelector('#panel-restrictions app-patient-restrictions')).not.toBeNull();
+    });
+
+    it('NURSE without RESTRICTION_MANAGE: no tab, no panel, no request, and a deep link falls back to Overview', async () => {
+      await mount('NURSE', { tab: 'restrictions' });
+      flushClinical();
+      expect(el.querySelector('#tab-restrictions')).toBeNull();
+      expect(el.querySelector('#panel-restrictions')).toBeNull();
+      expect(http.match(`${api}/patients/5/restrictions`).length).toBe(0);
+      expect(selected()).toBe('Overview');
+    });
+
+    it('a privacy officer who is a NURSE (additive RESTRICTION_MANAGE) gets the tab', async () => {
+      await mount('NURSE', {}, { permissions: [...ROLE_PERMISSIONS.NURSE, 'RESTRICTION_MANAGE'] });
+      flushClinical();
+      expect(el.querySelector('#tab-restrictions')).not.toBeNull();
+    });
+
+    it('a 403 RESTRICTED shows the neutral panel (ℹ and words) with the emergency button when overridable', async () => {
+      await mount('NURSE');
+      refuseAll(restricted(true));
+      const panel = el.querySelector('app-restricted-panel')!;
+      expect(panel).not.toBeNull();
+      expect(panel.textContent).toContain('Access restricted at the patient\'s request');
+      expect(panel.querySelector('.banner__glyph')!.textContent).toBe('ℹ');
+      expect(panel.querySelector('.banner--error')).toBeNull();
+      expect(panel.querySelector('.restricted-override')!.textContent).toContain('Emergency access (s. 7 para. 2)');
+      expect(el.querySelector('.error-message')).toBeNull();
+    });
+
+    it('a 403 RESTRICTED that is not overridable shows the panel without the emergency button', async () => {
+      await mount('NURSE');
+      refuseAll(restricted(false));
+      expect(el.querySelector('app-restricted-panel')).not.toBeNull();
+      expect(el.querySelector('.restricted-override')).toBeNull();
+    });
+
+    it('a plain 403 FORBIDDEN is not the restricted panel', async () => {
+      await mount('NURSE');
+      refuseAll({ status: 403, error: 'FORBIDDEN', message: 'x', fieldErrors: {} });
+      expect(el.querySelector('app-restricted-panel')).toBeNull();
+    });
+
+    /** Only ONE tab is refused (a section-only restriction): the rest of the file loads normally. */
+    const refuseTab = async (tab: string, urlPart: string) => {
+      await mount('NURSE');
+      flushClinical();
+      (el.querySelector(`#tab-${tab}`) as HTMLButtonElement).click();
+      fixture.detectChanges();
+      http.match(r => r.url.includes(urlPart)).forEach(r => r.flush(restricted(true), { status: 403, statusText: 'Forbidden' }));
+      await settle();
+    };
+
+    it('a section-only restriction on MESSAGES shows the neutral panel with the emergency button, not only the tab error', async () => {
+      await refuseTab('messages', '/patients/5/messages');
+      expect(el.querySelector('app-restricted-panel .restricted-override')).not.toBeNull();
+      expect(el.querySelector('.profile-hero')).not.toBeNull(); // the file itself stays open
+    });
+
+    it('a section-only restriction on DOCUMENTS shows the panel too', async () => {
+      await refuseTab('documents', '/patients/5/documents');
+      expect(el.querySelector('app-restricted-panel')!.textContent).toContain('Access restricted at the patient\'s request');
+    });
+
+    it('a RESTRICTED answer about another patient does not show this file\'s panel', async () => {
+      await mount('NURSE');
+      flushClinical();
+      TestBed.inject(RestrictionSignalService).restricted$.next({ patientId: 99, state: { sections: ['ALL'], overridable: true } });
+      fixture.detectChanges();
+      expect(el.querySelector('app-restricted-panel')).toBeNull();
+    });
+
+    const settle = async () => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    it('the emergency dialog needs both confirmations, then posts, says it is done and reads the file again', async () => {
+      await mount('NURSE');
+      refuseAll(restricted(true));
+      (el.querySelector('.restricted-override') as HTMLButtonElement).click();
+      await settle();
+      const submit = () => el.querySelector('.restricted-submit') as HTMLButtonElement;
+      expect(el.querySelector('[role=dialog]')).not.toBeNull();
+      expect(submit().disabled).toBeTrue();
+      (el.querySelector('#override-life') as HTMLInputElement).click();
+      await settle();
+      expect(submit().disabled).toBeTrue();
+      (el.querySelector('#override-consent') as HTMLInputElement).click();
+      await settle();
+      expect(submit().disabled).toBeFalse();
+      submit().click();
+      const req = http.expectOne(`${api}/patients/5/restriction-override`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ reason: 'LIFE_OR_INTEGRITY_AT_RISK', consentNotObtainableInTime: true });
+      req.flush(null);
+      fixture.detectChanges();
+      expect(el.querySelector('app-restricted-panel')).toBeNull();
+      expect(el.querySelector('.restrict-notice')!.textContent).toContain('Emergency access granted for 60 minutes');
+      flushClinical();
+      expect(el.querySelector('.profile-hero')).not.toBeNull();
     });
   });
 

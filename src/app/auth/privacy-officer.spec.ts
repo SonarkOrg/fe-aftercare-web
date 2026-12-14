@@ -10,11 +10,13 @@ import { Permissions } from './permissions.service';
 import { permissionGuard } from './permission.guard';
 
 /** PRIV-A-23: the privacy-officer grant is additive (AUDIT_READ only), so /privacy opens and /settings stays closed. */
-describe('privacy officer grant (additive AUDIT_READ)', () => {
+describe('privacy officer grant (additive AUDIT_READ + RESTRICTION_MANAGE)', () => {
   const ROLES: AccessRole[] = ['ADMIN', 'PHYSICIAN', 'NURSE', 'RECEPTION'];
   const withGrant = (role: AccessRole): Permission[] => {
     const own = me(role).permissions;
-    return own.includes('AUDIT_READ') ? [...own] : [...own, 'AUDIT_READ'];
+    // the grant adds AUDIT_READ and (PRIV-A-07) RESTRICTION_MANAGE
+    const add: Permission[] = ['AUDIT_READ', 'RESTRICTION_MANAGE'];
+    return [...own, ...add.filter(p => !own.includes(p))];
   };
 
   const open = (role: AccessRole, path: string): Promise<boolean | UrlTree> => {
@@ -35,7 +37,7 @@ describe('privacy officer grant (additive AUDIT_READ)', () => {
         expect(perms.can(p)).withContext(p).toBeTrue();
       }
       const extra = withGrant(role).filter(p => !ROLE_PERMISSIONS[role].includes(p));
-      expect(extra).toEqual(role === 'ADMIN' ? [] : ['AUDIT_READ']);
+      expect(extra).toEqual(role === 'ADMIN' ? [] : ['AUDIT_READ', 'RESTRICTION_MANAGE']);
       expect(perms.can('SETTINGS_MANAGE')).toBe(role === 'ADMIN');
       expect(perms.can('STAFF_MANAGE')).toBe(role === 'ADMIN');
       expect(perms.can('CLINICAL_READ')).toBe(role !== 'RECEPTION');

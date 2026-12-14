@@ -16,6 +16,9 @@ import { ContactPreferences } from '../../models/notification.model';
 import { FhirQuestionnaire } from '../../fhir/fhir.model';
 import { answerOf } from '../../fhir/fhir.util';
 import { ApiErrorsService } from '../../i18n/api-errors';
+import { apiErrorOf } from '../../models/api-error.model';
+import { RestrictedState } from '../../models/restriction.model';
+import { RestrictionSignalService } from '../../Services/RestrictionSignal.service';
 import { alertQuestion } from '../../i18n/content';
 import { enumKey } from '../../i18n/enum-key';
 import { fmtClock, fmtDate } from '../../i18n/format';
@@ -41,13 +44,14 @@ import { ChipSpec, appointmentChip, patientStatusChip, reasonChip, severityChip,
 import { ThresholdState } from '../../shared/trend-chart/trend-chart.component';
 import { PageTitleService } from '../../shell/page-title.service';
 
-export type ProfileTab = 'overview' | 'medical' | 'contacts' | 'timeline' | 'documents' | 'messages' | 'checkins' | 'alerts' | 'appointments' | 'communications' | 'audit';
-const TABS: ProfileTab[] = ['overview', 'medical', 'contacts', 'timeline', 'documents', 'messages', 'checkins', 'alerts', 'appointments', 'communications', 'audit'];
+export type ProfileTab = 'overview' | 'medical' | 'contacts' | 'timeline' | 'documents' | 'messages' | 'checkins' | 'alerts' | 'appointments' | 'communications' | 'restrictions' | 'audit';
+const TABS: ProfileTab[] = ['overview', 'medical', 'contacts', 'timeline', 'documents', 'messages', 'checkins', 'alerts', 'appointments', 'communications', 'restrictions', 'audit'];
 
 /** What each tab needs. Tabs without an entry are always shown. */
 const TAB_PERMISSION: Partial<Record<ProfileTab, Permission>> = {
   contacts: 'PATIENT_READ', appointments: 'APPOINTMENT_READ', audit: 'AUDIT_READ',
   medical: 'CLINICAL_READ', timeline: 'CLINICAL_READ', documents: 'CLINICAL_READ', messages: 'CLINICAL_READ', checkins: 'CLINICAL_READ', alerts: 'CLINICAL_READ',
+  restrictions: 'RESTRICTION_MANAGE', // PRIV-A-07: LRSSS art. 7
   communications: 'CLINICAL_READ' // PRIV-A-25: the art. 265 register of what left the clinic
 };
 
@@ -60,6 +64,7 @@ export interface ChartSpec { linkId: string; label: TKey; unit: string; domain: 
 export class PatientDetailComponent implements OnInit, OnDestroy {
   patientId = 0;
   private querySub?: Subscription;
+  private restrictedSub?: Subscription;
   patient: Patient | null = null;
   followUps: FollowUp[] = [];
   checkIns: CheckIn[] = [];
@@ -68,6 +73,10 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
   loading = true;
   notFound = false;
   errorMessage: string | null = null;
+  /** A 403 RESTRICTED on any read of the file (PRIV-A-07): the neutral panel, with the emergency access when offered. */
+  restricted: RestrictedState | null = null;
+  /** « Accès d'urgence accordé pour 60 minutes… » (role=status). */
+  restrictNotice: string | null = null;
   actionError: string | null = null;
   /** Result of « Révoquer le lien » (role=status). */
   linkNotice: string | null = null;
@@ -131,7 +140,8 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
     public permissions: Permissions,
     private notifications: NotificationService,
     public i18n: I18nService,
-    private errors: ApiErrorsService
+    private errors: ApiErrorsService,
+    private restrictionSignal: RestrictionSignalService
   ) {}
 
   get formLang(): Lang {
@@ -178,12 +188,20 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
         this.visited.add(next);
       }
     });
+    // a section-only restriction refuses single tabs (messages, documents…): the HTTP layer tells us, whichever tab asked
+    this.restrictedSub = this.restrictionSignal.restricted$.subscribe(s => {
+      if (s.patientId === null || s.patientId === this.patientId) {
+        this.restricted = s.state;
+        this.restrictNotice = null;
+      }
+    });
     this.reload();
     this.loadFile();
   }
 
   ngOnDestroy(): void {
     this.querySub?.unsubscribe();
+    this.restrictedSub?.unsubscribe();
     clearTimeout(this.editNoticeTimer);
   }
 
@@ -283,7 +301,10 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
     if (this.clinical) {
       this.files.medical(this.patientId).subscribe({
         next: m => (this.medical = m),
-        error: () => (this.medicalError = true)
+        error: err => {
+          this.medicalError = true;
+          this.noteRestricted(err);
+        }
       });
     } else if (this.permissions.can('PATIENT_READ')) {
       this.notifications.preferences(this.patientId).subscribe({ next: p => (this.prefs = p), error: () => { /* the summary line just stays out */ } });
@@ -516,6 +537,9 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
       },
       error: err => {
         this.loading = false;
+        if (this.noteRestricted(err)) {
+          return;
+        }
         if (err?.status === 404) {
           this.notFound = true;
         } else {
@@ -523,6 +547,27 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
         }
       }
     });
+  }
+
+  /** True (and the panel is shown) when the API refused with RESTRICTED. */
+  private noteRestricted(err: unknown): boolean {
+    const api = apiErrorOf(err);
+    if (api?.error !== 'RESTRICTED') {
+      return false;
+    }
+    this.restricted = { sections: api.details?.sections ?? [], overridable: api.details?.overridable === true };
+    this.restrictNotice = null;
+    return true;
+  }
+
+  /** Emergency access granted (60 minutes): say so, then read the file again. */
+  onOverridden(): void {
+    this.restricted = null;
+    this.restrictNotice = this.i18n.t('restrict.override.done');
+    this.visited = new Set<ProfileTab>(['overview', this.tab]); // tabs that failed are created again and read the file anew
+    this.loading = true;
+    this.reload();
+    this.loadFile();
   }
 
   private loadDefinition(): void {

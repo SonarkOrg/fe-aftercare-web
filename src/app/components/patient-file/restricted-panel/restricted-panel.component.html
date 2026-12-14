@@ -1,0 +1,31 @@
+<section class="banner banner--info restricted-panel" role="status">
+  <span class="banner__glyph" aria-hidden="true">ℹ</span>
+  <span>
+    <strong>{{ 'restrict.blocked' | t }}</strong><br>
+    {{ 'restrict.blockedHelp' | t }}
+    <ng-container *ngIf="sectionsText"><br>{{ 'restrict.blockedSections' | t:{ sections: sectionsText } }}</ng-container>
+    <span class="btn-row" *ngIf="state.overridable"><button #overrideBtn type="button" class="btn btn--secondary restricted-override" (click)="open(overrideBtn)">{{ 'restrict.override' | t }}</button></span>
+  </span>
+</section>
+
+<ng-container *ngIf="dialog">
+  <div class="drawer-backdrop" (click)="close()"></div>
+  <div class="drawer" #dialogEl role="dialog" aria-modal="true" aria-labelledby="restricted-dialog-title">
+    <form (ngSubmit)="submit()" novalidate>
+      <div class="drawer__header">
+        <h2 id="restricted-dialog-title">{{ 'restrict.override.title' | t }}</h2>
+        <button type="button" class="btn btn--ghost btn--icon" [attr.aria-label]="'common.close' | t" (click)="close()"><app-icon name="close"></app-icon></button>
+      </div>
+      <div class="drawer__body">
+        <div class="banner banner--error" role="alert" *ngIf="error"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ error }}</span></div>
+        <p class="helper-line"><span aria-hidden="true">ℹ</span> {{ 'restrict.override.help' | t }}</p>
+        <label class="rest-check"><input type="checkbox" id="override-life" name="life" [(ngModel)]="life"> {{ 'restrict.override.life' | t }}</label>
+        <label class="rest-check"><input type="checkbox" id="override-consent" name="consent" [(ngModel)]="consent"> {{ 'restrict.override.consent' | t }}</label>
+      </div>
+      <div class="drawer__footer">
+        <button type="button" class="btn btn--secondary" (click)="close()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn--primary restricted-submit" [disabled]="!canSubmit">{{ 'restrict.override.submit' | t }}</button>
+      </div>
+    </form>
+  </div>
+</ng-container>

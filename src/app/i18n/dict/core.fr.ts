@@ -435,6 +435,8 @@ export const CORE_FR: DictOf<typeof CORE_EN> = {
   'error.code.ALREADY_ASSIGNED': 'Ce membre du personnel fait déjà partie de l\'équipe soignante.',
   'error.code.NOT_STAFF': 'Votre connexion n\'est liée à aucun membre actif du personnel.',
   'error.code.FORBIDDEN': 'Vous n\'avez pas l\'autorisation d\'effectuer cette action.',
+  'error.code.RESTRICTED': 'Accès restreint à la demande du patient.',
+  'error.code.SELF_RESTRICTION': 'Un autre administrateur doit modifier une restriction qui vous vise.',
   'error.code.LAST_ADMIN': 'Au moins un administrateur actif est requis. Désignez d\'abord une autre personne comme administrateur.',
   'error.code.NO_CONSENT': 'Le consentement du patient aux notifications n\'est pas consigné. Mettez-le à jour dans Coordonnées.',
   'error.code.CHANNEL_DISABLED': 'Ce canal est désactivé dans les paramètres.',

@@ -7,6 +7,9 @@ export interface ApiErrorDetails {
   reason?: string;
   /** INTERNAL_ERROR: the 8-hex reference the server logged; the only thing support needs. */
   reference?: string;
+  /** RESTRICTED (PRIV-A-07): the sections the caller may not open, and whether the art. 7 al. 2 emergency access is offered. */
+  sections?: string[];
+  overridable?: boolean;
 }
 
 export interface ApiError {

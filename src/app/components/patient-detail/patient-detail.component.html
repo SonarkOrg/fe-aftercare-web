@@ -2,11 +2,13 @@
   <div *ngIf="loading" aria-busy="true"><span class="sr-only">{{ 'common.loading' | t }}</span><div class="skeleton skeleton--card" style="margin-top: 32px"></div><div class="skeleton skeleton--card"></div></div>
   <div class="banner banner--error error-message" *ngIf="notFound"><span class="banner__glyph" aria-hidden="true">▲</span><span><strong>{{ 'common.errorLabel' | t }}</strong> {{ 'pd.notFound' | t }}</span></div>
   <div class="banner banner--error error-message" *ngIf="errorMessage"><span class="banner__glyph" aria-hidden="true">▲</span><span><strong>{{ 'common.errorLabel' | t }}</strong> {{ errorMessage }}</span></div>
+  <div class="banner banner--info restrict-notice" role="status" *ngIf="restrictNotice"><span class="banner__glyph" aria-hidden="true">ℹ</span><span>{{ restrictNotice }}</span></div>
   <div class="banner banner--error error-message" *ngIf="actionError"><span class="banner__glyph" aria-hidden="true">▲</span><span><strong>{{ 'common.errorLabel' | t }}</strong> {{ actionError }}</span></div>
 
   <div class="banner banner--info edit-notice" role="status" *ngIf="editNotice"><span class="banner__glyph" aria-hidden="true">ℹ</span><span>{{ editNotice }}</span></div>
 
   <a class="back-link" routerLink="/patients"><app-icon name="chevron-left" [size]="16" [stroke]="2"></app-icon>{{ 'shell.nav.patients' | t }}</a>
+  <app-restricted-panel *ngIf="restricted" [patientId]="patientId" [state]="restricted" (overridden)="onOverridden()"></app-restricted-panel>
 
   <ng-container *ngIf="patient">
     <section class="profile-hero" [attr.aria-label]="'common.patient' | t">
@@ -208,6 +210,11 @@
     <!-- Access log -->
     <div *ngIf="show('audit')" class="tabpanel" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" tabindex="0" [hidden]="tab !== 'audit'">
       <app-patient-audit *ngIf="visited.has('audit')" [patientId]="patientId"></app-patient-audit>
+    </div>
+
+    <!-- Access restrictions, LRSSS art. 7 (PRIV-A-07) -->
+    <div *ngIf="show('restrictions')" class="tabpanel" id="panel-restrictions" role="tabpanel" aria-labelledby="tab-restrictions" tabindex="0" [hidden]="tab !== 'restrictions'">
+      <app-patient-restrictions *ngIf="visited.has('restrictions')" [patientId]="patientId"></app-patient-restrictions>
     </div>
 
     <!-- Communications outside the clinic (PRIV-A-25) -->
