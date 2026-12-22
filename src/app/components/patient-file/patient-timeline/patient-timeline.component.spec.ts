@@ -109,8 +109,8 @@ describe('PatientTimelineComponent', () => {
     await init([
       timelineItem({ id: 1, category: 'ALERT', kind: 'ALERT_RESOLVED', summary: 'Alert resolved: x' }),
       timelineItem({ id: 2, category: 'DOCUMENT', kind: 'DOCUMENT_UPLOADED', summary: 'Document uploaded: x' }),
-      timelineItem({ id: 3, category: 'APPOINTMENT', kind: 'APPOINTMENT_CREATED', refId: 8, summary: 'Pre op consult scheduled' }),
-      timelineItem({ id: 4, category: 'APPOINTMENT', kind: 'APPOINTMENT_DELETED', refId: 9, summary: 'Pre op consult on 2026-10-14 deleted' })
+      timelineItem({ id: 3, category: 'APPOINTMENT', kind: 'APPOINTMENT_CREATED', refId: 8, summary: 'Pre-op consult scheduled' }),
+      timelineItem({ id: 4, category: 'APPOINTMENT', kind: 'APPOINTMENT_DELETED', refId: 9, summary: 'Pre-op consult on 2026-10-14 deleted' })
     ]);
     const opened: string[] = [];
     component.openTab.subscribe(t => opened.push(t));

@@ -1,0 +1,46 @@
+<div class="drawer-backdrop" (click)="close()"></div>
+<div class="drawer patient-export" #panelEl role="dialog" aria-modal="true" aria-labelledby="export-title">
+ <form (ngSubmit)="submit()" novalidate>
+  <div class="drawer__header">
+    <h2 id="export-title">{{ 'pd.export.title' | t }}</h2>
+    <button type="button" class="btn btn--ghost btn--icon" [attr.aria-label]="'common.close' | t" (click)="close()"><app-icon name="close"></app-icon></button>
+  </div>
+  <div class="drawer__body">
+    <div class="banner banner--error error-message" id="export-error" tabindex="-1" role="alert" *ngIf="banner"><span class="banner__glyph" aria-hidden="true">▲</span><span><strong>{{ 'common.errorLabel' | t }}</strong> {{ banner }}</span></div>
+    <div class="banner banner--info" id="export-done" tabindex="-1" role="status" *ngIf="done"><span class="banner__glyph" aria-hidden="true">✓</span><span>{{ done }}</span></div>
+    <p class="helper-line exp-intro">{{ 'pd.export.help' | t }}</p>
+
+    <fieldset class="exp-group">
+      <legend>{{ 'pd.export.format' | t }}</legend>
+      <label class="radio-row exp-check"><input type="radio" id="exp-format-pdf" name="exportFormat" value="PDF" [checked]="format === 'PDF'" (change)="setFormat('PDF')"> {{ 'pd.export.pdf' | t }}</label>
+      <label class="radio-row exp-check"><input type="radio" id="exp-format-fhir" name="exportFormat" value="FHIR" [checked]="format === 'FHIR'" (change)="setFormat('FHIR')"> {{ 'pd.export.fhir' | t }}</label>
+      <p class="helper-line exp-note" id="exp-format-note">{{ 'pd.export.formatNote' | t }}</p>
+    </fieldset>
+
+    <fieldset class="exp-group">
+      <legend>{{ 'pd.export.destination' | t }}</legend>
+      <label class="radio-row exp-check"><input type="radio" id="exp-dest-patient" name="exportDestination" value="PATIENT" [checked]="destination === 'PATIENT'" (change)="setDestination('PATIENT')"> {{ 'pd.export.patient' | t }}</label>
+      <label class="radio-row exp-check"><input type="radio" id="exp-dest-internal" name="exportDestination" value="INTERNAL" [checked]="destination === 'INTERNAL'" (change)="setDestination('INTERNAL')"> {{ 'pd.export.internal' | t }}</label>
+      <label class="radio-row exp-check" *appCan="'CLINICAL_WRITE'"><input type="radio" id="exp-dest-third" name="exportDestination" value="THIRD_PARTY" [checked]="destination === 'THIRD_PARTY'" (change)="setDestination('THIRD_PARTY')"> {{ 'pd.export.thirdParty' | t }}</label>
+    </fieldset>
+
+    <div class="exp-register" id="exp-register" *ngIf="destination === 'THIRD_PARTY'">
+      <p class="helper-line exp-note">{{ 'pd.export.registerNote' | t }}</p>
+      <app-register-fields idPrefix="exp" [form]="register" [errors]="errors" [today]="today"></app-register-fields>
+    </div>
+
+    <fieldset class="exp-group">
+      <legend>{{ 'pd.export.content' | t }}</legend>
+      <ng-container *ngIf="format === 'FHIR'; else pdfDocs">
+        <label class="exp-check"><input type="checkbox" id="exp-documents" name="includeDocuments" [(ngModel)]="includeDocuments" (ngModelChange)="touch()"> {{ 'pd.export.documents' | t }}</label>
+      </ng-container>
+      <ng-template #pdfDocs><p class="helper-line exp-note" id="exp-pdf-docs">{{ 'pd.export.pdfDocuments' | t }}</p></ng-template>
+      <label class="exp-check" *appCan="'HEALTH_NUMBER_REVEAL'"><input type="checkbox" id="exp-nam" name="includeHealthNumber" [(ngModel)]="includeHealthNumber" (ngModelChange)="touch()"> {{ 'pd.export.nam' | t }}</label>
+    </fieldset>
+  </div>
+  <div class="drawer__footer">
+    <button type="button" class="btn btn--secondary" [disabled]="busy" (click)="close()">{{ 'common.close' | t }}</button>
+    <button type="submit" class="btn btn--primary export-submit" [disabled]="busy">{{ (busy ? 'pd.export.working' : 'pd.export.download') | t }}</button>
+  </div>
+ </form>
+</div>

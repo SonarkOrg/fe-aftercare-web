@@ -222,7 +222,6 @@ dl.kv--grid > div.span-all { grid-column: 1 / -1; }
 .reveal-form .form-group, .hn-form .form-group { flex: 1 1 220px; margin-bottom: 0; }
 .med-form { padding: 8px 4px 12px; }
 .med-form .btn-row, .contact-form .btn-row { grid-column: 1 / -1; }
-.stack-20 > .card + .card { margin-top: 0; }
 .timeline-filter { margin: 20px 0; }
 .composer-card textarea { min-height: 96px; }
 .composer__row { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }

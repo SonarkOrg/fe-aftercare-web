@@ -92,7 +92,7 @@ describe('PatientsComponent', () => {
     expect(rows()[1].textContent).toContain('Day 3 of 7');
     expect(rows()[1].textContent).toContain('Yesterday');
     expect(rows()[1].textContent).toContain('2 high alerts open');
-    expect(rows()[1].textContent).toContain('Pre op consult');
+    expect(rows()[1].textContent).toContain('Pre-op consult');
     expect(rows()[1].textContent).toContain('8');
     expect(rows()[2].textContent).toContain('Inactive');
     expect(rows()[2].textContent).toContain('None in 30 days');
@@ -753,7 +753,7 @@ describe('PatientsComponent by access role', () => {
     it('still shows name and the next appointment, sorted by name', () => {
       const names = Array.from(el.querySelectorAll('.prow__name')).map(n => n.textContent!.trim());
       expect(names).toEqual(['Jean Roy', 'Marie Tremblay']);
-      expect(el.querySelectorAll('.prow:not(.prow--head) .c-next')[1].textContent).toContain('Pre op consult'); // Marie, second by name
+      expect(el.querySelectorAll('.prow:not(.prow--head) .c-next')[1].textContent).toContain('Pre-op consult'); // Marie, second by name
     });
 
     it('has no Delete action but keeps Open and Add patient (PATIENT_WRITE)', () => {

@@ -179,7 +179,7 @@ describe('AppointmentsComponent', () => {
     const first = el.querySelector('.appt-card')!;
     expect(first.textContent).toContain('08:30–09:00');
     expect(first.textContent).toContain('Jane Doe');
-    expect(first.textContent).toContain('Pre op consult');
+    expect(first.textContent).toContain('Pre-op consult');
     expect(first.textContent).toContain('Dr. Roy');
     expect(first.textContent).toContain('Clinic A');
     expect(first.textContent).toContain('2 flags');
@@ -244,8 +244,8 @@ describe('AppointmentsComponent', () => {
     fixture.detectChanges();
     flush('2026-10-14', '2026-10-14', redacted);
     const card = el.querySelector('.appt-card')!;
-    expect(card.textContent).toContain('Pre op consult');
-    expect(card.querySelector('.appt-card__meta')!.textContent!.trim()).toBe('Pre op consult');
+    expect(card.textContent).toContain('Pre-op consult');
+    expect(card.querySelector('.appt-card__meta')!.textContent!.trim()).toBe('Pre-op consult');
     expect(el.textContent).not.toMatch(/null|undefined/);
     await go('week');
     flush('2026-10-12', '2026-10-18', redacted);

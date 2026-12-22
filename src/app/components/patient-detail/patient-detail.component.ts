@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { NotificationService } from '../../Services/Notification.service';
@@ -43,6 +43,7 @@ import {
 import { ChipSpec, appointmentChip, patientStatusChip, reasonChip, severityChip, staffActiveChip } from '../../shared/status';
 import { ThresholdState } from '../../shared/trend-chart/trend-chart.component';
 import { PageTitleService } from '../../shell/page-title.service';
+import { PatientCommunicationsComponent } from '../patient-file/patient-communications/patient-communications.component';
 
 export type ProfileTab = 'overview' | 'medical' | 'contacts' | 'timeline' | 'documents' | 'messages' | 'checkins' | 'alerts' | 'appointments' | 'communications' | 'restrictions' | 'audit';
 const TABS: ProfileTab[] = ['overview', 'medical', 'contacts', 'timeline', 'documents', 'messages', 'checkins', 'alerts', 'appointments', 'communications', 'restrictions', 'audit'];
@@ -227,6 +228,22 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
       this.openEdit(null);
     }
     this.router.navigate([], { relativeTo: this.route, queryParams: { edit: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /* ---------- export the file (PRIV-A-11, CLINICAL_READ) ---------- */
+
+  exportOpen = false;
+  exportTrigger: HTMLElement | null = null;
+  @ViewChild(PatientCommunicationsComponent) communicationsTab?: PatientCommunicationsComponent;
+
+  openExport(trigger: HTMLElement | null): void {
+    this.exportTrigger = trigger;
+    this.exportOpen = true;
+  }
+
+  /** A third-party export adds a register entry: refresh the register when its tab has been opened (else it loads on first open). */
+  onExportRegistered(): void {
+    this.communicationsTab?.load();
   }
 
   /* ---------- destroy the file (PRIV-A-10, PATIENT_DELETE) ---------- */

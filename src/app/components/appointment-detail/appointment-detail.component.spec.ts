@@ -63,7 +63,7 @@ describe('AppointmentDetailComponent', () => {
   it('shows the header, flags, read-only answers and the badge for an intake', () => {
     init(withIntake());
     expect(el.textContent).toContain('Jane Doe');
-    expect(el.textContent).toContain('Pre op consult');
+    expect(el.textContent).toContain('Pre-op consult');
     expect(el.textContent).toContain('Wednesday, 14 October 2026');
     expect(el.textContent).toContain('08:30');
     expect(el.textContent).toContain('30\u00a0min');
@@ -81,7 +81,7 @@ describe('AppointmentDetailComponent', () => {
 
   it('leaves out the Specialty row when it is redacted (null)', () => {
     init(appointmentDetail({ specialty: null }));
-    expect(el.textContent).toContain('Pre op consult');
+    expect(el.textContent).toContain('Pre-op consult');
     expect(el.textContent).not.toContain('Specialty');
     expect(el.textContent).not.toMatch(/null|undefined/);
   });

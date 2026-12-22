@@ -31,7 +31,7 @@ describe('ArrivalRowComponent', () => {
     expect(el.querySelector('.appt__time')!.textContent).toBe('14:30');
     expect(el.querySelector('.fd-row__name')!.textContent).toBe('Jean Gagnon');
     expect(el.querySelector('.fd-row__age')!.textContent).toBe('41 yrs');
-    expect(el.querySelector('.fd-row__meta')!.textContent).toContain('Pre op consult');
+    expect(el.querySelector('.fd-row__meta')!.textContent).toContain('Pre-op consult');
     expect(el.querySelector('.fd-row__meta')!.textContent).toContain('Dr Bouchard');
     expect(el.textContent).not.toContain('1985');
   });

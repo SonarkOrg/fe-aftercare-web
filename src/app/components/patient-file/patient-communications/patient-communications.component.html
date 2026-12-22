@@ -14,6 +14,7 @@
         <span class="row__sub">{{ c.communicatedOn | tzDate:'date' }} · {{ c.recipientKind | enumLabel:'commRecipient' }} · {{ c.recipientName }}</span>
         <span class="row__sub">{{ 'comm.purposeLine' | t:{ text: c.purpose } }}</span>
         <span class="row__sub">{{ 'comm.justificationLine' | t:{ text: c.justification } }}</span>
+        <span class="row__sub comm-source" *ngIf="c.source !== 'MANUAL'">{{ 'comm.sourceLine' | t:{ text: (c.source | enumLabel:'commSource') } }}</span>
         <span class="row__sub" *ngIf="c.recordedByName">{{ 'comm.recordedBy' | t:{ name: c.recordedByName } }}</span>
       </span>
       <span class="row__end">
@@ -37,47 +38,7 @@
         <p class="helper-line" *ngIf="correcting">{{ 'comm.correctHelp' | t }}</p>
         <p class="helper-line">{{ 'comm.help' | t }}</p>
 
-        <div class="form-group">
-          <label for="comm-date">{{ 'comm.date' | t }}</label>
-          <input id="comm-date" name="communicatedOn" type="date" [max]="today" [(ngModel)]="form.communicatedOn" [attr.aria-describedby]="errors.communicatedOn ? 'comm-date-error' : null">
-          <span class="field-error" id="comm-date-error" role="alert" *ngIf="errors.communicatedOn">{{ errors.communicatedOn }}</span>
-        </div>
-        <div class="form-group">
-          <label for="comm-nature">{{ 'comm.nature' | t }}</label>
-          <select id="comm-nature" name="nature" [(ngModel)]="form.nature" [attr.aria-describedby]="errors.nature ? 'comm-nature-error' : null">
-            <option value="">{{ 'comm.choose' | t }}</option>
-            <option *ngFor="let n of natures" [value]="n">{{ n | enumLabel:'commNature' }}</option>
-          </select>
-          <span class="field-error" id="comm-nature-error" role="alert" *ngIf="errors.nature">{{ errors.nature }}</span>
-        </div>
-        <div class="form-group" *ngIf="form.nature === 'OTHER'">
-          <label for="comm-detail">{{ 'comm.natureDetail' | t }}</label>
-          <input id="comm-detail" name="natureDetail" type="text" maxlength="255" autocomplete="off" [(ngModel)]="form.natureDetail" [attr.aria-describedby]="errors.natureDetail ? 'comm-detail-error' : null">
-          <span class="field-error" id="comm-detail-error" role="alert" *ngIf="errors.natureDetail">{{ errors.natureDetail }}</span>
-        </div>
-        <div class="form-group">
-          <label for="comm-kind">{{ 'comm.recipientKind' | t }}</label>
-          <select id="comm-kind" name="recipientKind" [(ngModel)]="form.recipientKind" [attr.aria-describedby]="errors.recipientKind ? 'comm-kind-error' : null">
-            <option value="">{{ 'comm.choose' | t }}</option>
-            <option *ngFor="let k of kinds" [value]="k">{{ k | enumLabel:'commRecipient' }}</option>
-          </select>
-          <span class="field-error" id="comm-kind-error" role="alert" *ngIf="errors.recipientKind">{{ errors.recipientKind }}</span>
-        </div>
-        <div class="form-group">
-          <label for="comm-name">{{ 'comm.recipientName' | t }}</label>
-          <input id="comm-name" name="recipientName" type="text" maxlength="255" autocomplete="off" [(ngModel)]="form.recipientName" [attr.aria-describedby]="errors.recipientName ? 'comm-name-error' : null">
-          <span class="field-error" id="comm-name-error" role="alert" *ngIf="errors.recipientName">{{ errors.recipientName }}</span>
-        </div>
-        <div class="form-group">
-          <label for="comm-purpose">{{ 'comm.purpose' | t }}</label>
-          <textarea id="comm-purpose" name="purpose" rows="3" maxlength="500" [(ngModel)]="form.purpose" [attr.aria-describedby]="errors.purpose ? 'comm-purpose-error' : null"></textarea>
-          <span class="field-error" id="comm-purpose-error" role="alert" *ngIf="errors.purpose">{{ errors.purpose }}</span>
-        </div>
-        <div class="form-group">
-          <label for="comm-justification">{{ 'comm.justification' | t }}</label>
-          <textarea id="comm-justification" name="justification" rows="3" maxlength="500" [(ngModel)]="form.justification" [attr.aria-describedby]="errors.justification ? 'comm-justification-error' : null"></textarea>
-          <span class="field-error" id="comm-justification-error" role="alert" *ngIf="errors.justification">{{ errors.justification }}</span>
-        </div>
+        <app-register-fields idPrefix="comm" [form]="form" [errors]="errors" [today]="today"></app-register-fields>
       </div>
       <div class="drawer__footer">
         <button type="button" class="btn btn--secondary" (click)="closeDrawer()">{{ 'common.cancel' | t }}</button>

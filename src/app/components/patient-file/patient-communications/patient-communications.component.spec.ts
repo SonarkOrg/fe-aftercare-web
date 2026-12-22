@@ -9,6 +9,7 @@ import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { providePermissions } from '../../../testing/fixtures';
 import { businessToday } from '../../../shared/link.util';
 import { PatientCommunicationsComponent } from './patient-communications.component';
+import { RegisterFieldsComponent } from '../register-fields/register-fields.component';
 import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientCommunicationsComponent (PRIV-A-25)', () => {
@@ -27,7 +28,7 @@ describe('PatientCommunicationsComponent (PRIV-A-25)', () => {
 
   const setup = async (role: 'NURSE' | 'RECEPTION' | 'ADMIN' = 'NURSE') => {
     await TestBed.configureTestingModule({
-    declarations: [PatientCommunicationsComponent, ...SHARED_DECLARATIONS],
+    declarations: [PatientCommunicationsComponent, RegisterFieldsComponent, ...SHARED_DECLARATIONS],
     imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
     providers: [providePermissions(role), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
 }).compileComponents();
@@ -344,5 +345,15 @@ describe('PatientCommunicationsComponent (PRIV-A-25)', () => {
         http.expectOne(r => r.method === 'GET').flush([]);
       });
     });
+  });
+
+  it('shows where an entry came from, except for manual ones', async () => {
+    await setup();
+    fixture.detectChanges();
+    http.expectOne(url).flush([entry({ id: 1, source: 'MANUAL' }), entry({ id: 2, source: 'EXPORT' })]);
+    fixture.detectChanges();
+    const lines = Array.from(el.querySelectorAll('.comm-source')).map(e => e.textContent);
+    expect(lines.length).toBe(1);
+    expect(lines[0]).toContain('File export');
   });
 });

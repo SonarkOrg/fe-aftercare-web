@@ -26,6 +26,7 @@
       </div>
       <button type="button" class="btn btn--secondary edit-details" *appCan="'PATIENT_WRITE'" #editBtn [attr.aria-label]="'pf.edit.actionAria' | t:{ name: patient.firstName + ' ' + patient.lastName }" (click)="openEdit(editBtn)">{{ 'pf.edit.action' | t }}</button>
       <a class="btn btn--accent" *appCan="'APPOINTMENT_WRITE'" [routerLink]="['/appointments/new']" [queryParams]="{ patientId: patientId }">{{ 'dashboard.newAppointment' | t }}</a>
+      <button type="button" class="btn btn--secondary export-file" *appCan="'CLINICAL_READ'" #exportBtn (click)="openExport(exportBtn)">{{ 'pd.export.action' | t }}</button>
       <button type="button" class="btn btn--ghost-danger destroy-file" *appCan="'PATIENT_DELETE'" #destroyBtn (click)="openDestroy(destroyBtn)">{{ 'pd.destroy.action' | t }}</button>
     </section>
 
@@ -283,5 +284,6 @@
   </ng-container>
 </div>
 
+<app-patient-export *ngIf="exportOpen" [patientId]="patientId" [trigger]="exportTrigger" (registered)="onExportRegistered()" (closed)="exportOpen = false"></app-patient-export>
 <app-patient-destroy *ngIf="destroyOpen" [patientId]="patientId" [trigger]="destroyTrigger" (closed)="destroyOpen = false"></app-patient-destroy>
 <app-patient-edit *ngIf="editPatient" [patient]="editPatient" [trigger]="editTrigger" (saved)="onEditSaved($event)" (closed)="closeEdit()"></app-patient-edit>

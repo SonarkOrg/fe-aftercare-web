@@ -3,16 +3,10 @@ import { CommunicationService } from '../../../Services/Communication.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { I18nService } from '../../../i18n/i18n.service';
 import { apiErrorOf } from '../../../models/api-error.model';
-import {
-  COMMUNICATION_NATURES, Communication, CommunicationNature, CommunicationRequest, RECIPIENT_KINDS, RecipientKind
-} from '../../../models/communication.model';
+import { Communication } from '../../../models/communication.model';
 import { businessToday } from '../../../shared/link.util';
-import { looksLikeNam } from '../../../shared/ramq.util';
 import { ChipSpec, communicationCorrectedChip } from '../../../shared/status';
-
-type FormField = 'communicatedOn' | 'nature' | 'natureDetail' | 'recipientKind' | 'recipientName' | 'purpose' | 'justification';
-/** The free-text fields: a health insurance number must never be typed into them (the API refuses it too). */
-const FREE_TEXT: FormField[] = ['natureDetail', 'recipientName', 'purpose', 'justification'];
+import { RegisterErrors, RegisterForm, emptyRegisterForm, namFields, registerBody, splitFieldTexts } from '../register-fields/register-form';
 
 /** The art. 265 register of one patient (PRIV-A-25): what left the clinic, to whom, why. Append-only; CLINICAL_READ to see, CLINICAL_WRITE to record. */
 @Component({
@@ -27,8 +21,6 @@ const FREE_TEXT: FormField[] = ['natureDetail', 'recipientName', 'purpose', 'jus
 export class PatientCommunicationsComponent implements OnInit, OnDestroy {
   @Input() patientId = 0;
 
-  readonly natures = COMMUNICATION_NATURES;
-  readonly kinds = RECIPIENT_KINDS;
   readonly correctedChip: ChipSpec = communicationCorrectedChip();
 
   entries: Communication[] = [];
@@ -40,8 +32,8 @@ export class PatientCommunicationsComponent implements OnInit, OnDestroy {
   correcting: Communication | null = null;
   saving = false;
   today = businessToday();
-  form = this.emptyForm();
-  errors: Partial<Record<FormField, string>> = {};
+  form: RegisterForm = emptyRegisterForm();
+  errors: RegisterErrors = {};
   banner: string | null = null;
 
   @ViewChild('drawerEl') drawerEl?: ElementRef<HTMLElement>;
@@ -79,16 +71,9 @@ export class PatientCommunicationsComponent implements OnInit, OnDestroy {
 
   /* ---------- drawer ---------- */
 
-  private emptyForm() {
-    return {
-      communicatedOn: businessToday(), nature: '' as CommunicationNature | '', natureDetail: '', recipientKind: '' as RecipientKind | '',
-      recipientName: '', purpose: '', justification: ''
-    };
-  }
-
   openRecord(trigger: HTMLElement | null): void {
     this.correcting = null;
-    this.form = this.emptyForm();
+    this.form = emptyRegisterForm();
     this.today = businessToday();
     this.show(trigger);
   }
@@ -146,33 +131,20 @@ export class PatientCommunicationsComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** The body to send: texts trimmed, the detail only for « Other ». */
-  private body(): CommunicationRequest {
-    const f = this.form;
-    const detail = f.nature === 'OTHER' ? f.natureDetail.trim() : '';
-    return {
-      communicatedOn: f.communicatedOn, nature: f.nature as CommunicationNature, natureDetail: detail || null,
-      recipientKind: f.recipientKind as RecipientKind, recipientName: f.recipientName.trim(), purpose: f.purpose.trim(),
-      justification: f.justification.trim(), correctsId: this.correcting?.id ?? null
-    };
-  }
-
   save(): void {
     if (this.saving) {
       return;
     }
     this.errors = {};
     this.banner = null;
-    for (const field of FREE_TEXT) {
-      if (looksLikeNam(this.form[field])) {
-        this.errors[field] = this.i18n.t('error.field.looksLikeHealthNumber');
-      }
+    for (const field of namFields(this.form)) {
+      this.errors[field] = this.i18n.t('error.field.looksLikeHealthNumber');
     }
     if (Object.keys(this.errors).length) {
       return;
     }
     this.saving = true;
-    this.service.record(this.patientId, this.body()).subscribe({
+    this.service.record(this.patientId, registerBody(this.form, this.correcting?.id ?? null)).subscribe({
       next: () => {
         this.saving = false;
         this.closeDrawer();
@@ -181,16 +153,9 @@ export class PatientCommunicationsComponent implements OnInit, OnDestroy {
       error: err => {
         this.saving = false;
         if (Object.keys(apiErrorOf(err)?.fieldErrors ?? {}).length) {
-          const texts = this.apiErrors.fieldTexts(err);
-          const unknown: string[] = [];
-          for (const [field, text] of Object.entries(texts)) {
-            if ((FREE_TEXT as string[]).concat(['communicatedOn', 'nature', 'recipientKind']).includes(field)) {
-              this.errors[field as FormField] = text;
-            } else {
-              unknown.push(text);
-            }
-          }
-          this.banner = unknown.length ? unknown.join(' ') : null;
+          const split = splitFieldTexts(this.apiErrors.fieldTexts(err));
+          this.errors = split.errors;
+          this.banner = split.other.length ? split.other.join(' ') : null;
         } else {
           this.banner = this.apiErrors.text(err, 'comm.error.save');
         }
