@@ -8,6 +8,11 @@ export interface RetentionSettingsRequest {
   messageMonths: number | null;
   notificationMonths: number | null;
   auditMonths: number | null;
+  /** PRIV-A-10: null = keep indefinitely; the API accepts 1..1200. */
+  deletedNoteMonths: number | null;
+  deletedMedicalItemMonths: number | null;
+  closedAppointmentMonths: number | null;
+  communicationRegisterMonths: number | null;
 }
 
 export interface RetentionSettings extends RetentionSettingsRequest {
@@ -25,6 +30,12 @@ export interface RetentionCounts {
   messages: number;
   notifications: number;
   auditEvents: number;
+  /** PRIV-A-10 categories. */
+  notes: number;
+  medicalItems: number;
+  appointments: number;
+  intakes: number;
+  communications: number;
 }
 
 export interface RetentionRun {

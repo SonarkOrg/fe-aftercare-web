@@ -18,6 +18,7 @@ import { AccessRole } from '../../models/me.model';
 import { MessageThreadComponent } from '../../shared/message-thread/message-thread.component';
 import { PatientAuditComponent } from '../patient-file/patient-audit/patient-audit.component';
 import { PatientEditComponent } from '../patient-file/patient-edit/patient-edit.component';
+import { PatientDestroyComponent } from '../patient-file/patient-destroy/patient-destroy.component';
 import { PatientContactsComponent } from '../patient-file/patient-contacts/patient-contacts.component';
 import { PatientDocumentsComponent } from '../patient-file/patient-documents/patient-documents.component';
 import { PatientCommunicationsComponent } from '../patient-file/patient-communications/patient-communications.component';
@@ -64,7 +65,7 @@ describe('PatientDetailComponent', () => {
       imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
       declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
-        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
+        PatientAuditComponent, PatientEditComponent, PatientDestroyComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
       providers: [providePermissions('ADMIN'), provideCollection(true, true), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -561,7 +562,7 @@ describe('PatientDetailComponent by access role', () => {
       imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
       declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
-        PatientAuditComponent, PatientEditComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
+        PatientAuditComponent, PatientEditComponent, PatientDestroyComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
       providers: [providePermissions(role, over), provideCollection(true, true), { provide: HTTP_INTERCEPTORS, useClass: ForbiddenInterceptor, multi: true }, { provide: ActivatedRoute, useValue: { queryParamMap: queryParams$.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -615,6 +616,30 @@ describe('PatientDetailComponent by access role', () => {
       expect(el.querySelectorAll('[role=tabpanel]').length).toBe(TABS[role].length);
     });
   }
+
+  describe('destroy the file (PRIV-A-10)', () => {
+    for (const role of ['ADMIN', 'PHYSICIAN', 'NURSE', 'RECEPTION'] as AccessRole[]) {
+      const can = role === 'ADMIN';
+      it(`${role}: « Destroy file… » is ${can ? 'shown' : 'hidden'} and nothing is requested before it is opened`, async () => {
+        await mount(role);
+        role === 'RECEPTION' ? flushReception() : flushClinical();
+        expect(el.querySelector('.destroy-file') !== null).toBe(can);
+        expect(el.querySelector('app-patient-destroy')).toBeNull();
+        expect(http.match(r => r.url.includes('destruction')).length).toBe(0);
+      });
+    }
+
+    it('ADMIN: the button opens the panel, which asks for the preview', async () => {
+      await mount('ADMIN');
+      flushClinical();
+      expect(el.querySelector('.destroy-file')!.textContent).toContain('Destroy file…');
+      (el.querySelector('.destroy-file') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      http.expectOne(`${api}/patients/5/destruction-preview`).flush({ patientId: 5, counts: {}, openItems: { activeFollowUps: 0, futureAppointments: 0 } });
+      fixture.detectChanges();
+      expect(el.querySelector('app-patient-destroy .patient-destroy')).not.toBeNull();
+    });
+  });
 
   describe('communications tab (PRIV-A-25)', () => {
     it('NURSE: the tab exists, its content is created only after the first open, and opening it loads the register once', async () => {

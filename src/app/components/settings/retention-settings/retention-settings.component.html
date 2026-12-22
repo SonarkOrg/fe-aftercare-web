@@ -62,3 +62,28 @@
     </table>
   </div>
 </section>
+
+<section class="table-card retention-destructions audit-table--stack" aria-labelledby="destr-title">
+  <div class="card__header">
+    <h2 id="destr-title" class="card__title--sm">{{ 'settings.ret.destructions' | t }}</h2>
+    <button type="button" class="btn btn--secondary btn--sm download-destructions" [disabled]="csvBusy" (click)="downloadDestructionsCsv()">{{ (csvBusy ? 'settings.ret.d.downloading' : 'settings.ret.d.download') | t }}</button>
+  </div>
+  <div class="banner banner--error" role="alert" *ngIf="csvError"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ csvError }}</span></div>
+  <div class="banner banner--error" role="alert" *ngIf="destructionsError"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ destructionsError }} <button type="button" class="btn btn--ghost btn--sm" (click)="loadDestructions()">{{ 'common.retry' | t }}</button></span></div>
+  <p class="muted empty-line" *ngIf="!destructionsError && destructions.length === 0">{{ 'settings.ret.d.none' | t }}</p>
+  <div *ngIf="destructions.length > 0">
+    <table class="table">
+      <caption class="sr-only">{{ 'settings.ret.d.caption' | t }}</caption>
+      <thead><tr><th scope="col">{{ 'settings.ret.d.when' | t }}</th><th scope="col">{{ 'settings.ret.d.patient' | t }}</th><th scope="col">{{ 'settings.ret.d.reason' | t }}</th><th scope="col">{{ 'settings.ret.records' | t }}</th><th scope="col">{{ 'settings.ret.by' | t }}</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let d of destructions">
+          <td [attr.data-label]="'settings.ret.d.when' | t" class="num">{{ when(d.destroyedAt) }}</td>
+          <td [attr.data-label]="'settings.ret.d.patient' | t" class="al-actor">{{ 'settings.ret.d.patientId' | t:{ id: d.patientId } }}</td>
+          <td [attr.data-label]="'settings.ret.d.reason' | t" class="al-action">{{ d.reason | enumLabel:'destructionReason' }}</td>
+          <td [attr.data-label]="'settings.ret.records' | t"><details class="run-counts"><summary [attr.title]="destructionDetail(d.counts)">{{ destructionTotal(d.counts) }}</summary><span>{{ destructionDetail(d.counts) }}</span></details></td>
+          <td [attr.data-label]="'settings.ret.by' | t">{{ d.destroyedByName || ('pf.notif.automatic' | t) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

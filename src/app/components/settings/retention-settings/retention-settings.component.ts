@@ -1,4 +1,7 @@
 import { Component, OnInit } from '@angular/core';
+import { PatientDestructionService } from '../../../Services/PatientDestruction.service';
+import { Destruction, DESTRUCTION_COUNT_KEYS, DestructionCounts } from '../../../models/patient-destruction.model';
+import { enumKey } from '../../../i18n/enum-key';
 import { RetentionService } from '../../../Services/Retention.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { fmtDate } from '../../../i18n/format';
@@ -15,13 +18,22 @@ export const RETENTION_FIELDS: { key: Field; label: TKey; help?: TKey; min?: num
   { key: 'deletedDocumentMonths', label: 'settings.ret.f.documents', help: 'settings.ret.f.documentsHelp' },
   { key: 'messageMonths', label: 'settings.ret.f.messages' },
   { key: 'notificationMonths', label: 'settings.ret.f.notifications' },
-  { key: 'auditMonths', label: 'settings.ret.f.audit', help: 'settings.ret.f.auditHelp', min: 12 }
+  { key: 'auditMonths', label: 'settings.ret.f.audit', help: 'settings.ret.f.auditHelp', min: 12 },
+  { key: 'deletedNoteMonths', label: 'settings.ret.f.deletedNotes' },
+  { key: 'deletedMedicalItemMonths', label: 'settings.ret.f.deletedMedical' },
+  { key: 'closedAppointmentMonths', label: 'settings.ret.f.closedAppointments' },
+  { key: 'communicationRegisterMonths', label: 'settings.ret.f.communicationRegister', help: 'settings.ret.f.communicationRegisterHelp' }
 ];
+
+const allNull = (): Record<Field, number | null> =>
+  Object.fromEntries(RETENTION_FIELDS.map(f => [f.key, null])) as Record<Field, number | null>;
 
 export const COUNT_ROWS: { key: keyof RetentionCounts; label: TKey }[] = [
   { key: 'followUps', label: 'settings.ret.c.followUps' }, { key: 'checkIns', label: 'settings.ret.c.checkIns' }, { key: 'alerts', label: 'settings.ret.c.alerts' },
   { key: 'documents', label: 'settings.ret.c.documents' }, { key: 'messages', label: 'settings.ret.c.messages' }, { key: 'notifications', label: 'settings.ret.c.notifications' },
-  { key: 'auditEvents', label: 'settings.ret.c.audit' }
+  { key: 'auditEvents', label: 'settings.ret.c.audit' },
+  { key: 'notes', label: 'settings.ret.c.notes' }, { key: 'medicalItems', label: 'settings.ret.c.medicalItems' }, { key: 'appointments', label: 'settings.ret.c.appointments' },
+  { key: 'intakes', label: 'settings.ret.c.intakes' }, { key: 'communications', label: 'settings.ret.c.communications' }
 ];
 
 export const PRIVACY_NOTICE: TKey = 'settings.ret.notice';
@@ -39,7 +51,7 @@ export class RetentionSettingsComponent implements OnInit {
   current: RetentionSettings | null = null;
   /** The month value of each row; `keep[f]` true means "keep indefinitely" (value ignored, sent as null). */
   values: Record<Field, number | null> = this.blank();
-  keep: Record<Field, boolean> = { closedFollowUpMonths: true, deletedDocumentMonths: true, messageMonths: true, notificationMonths: true, auditMonths: true };
+  keep: Record<Field, boolean> = Object.fromEntries(RETENTION_FIELDS.map(f => [f.key, true])) as Record<Field, boolean>;
   errors: Partial<Record<Field, string>> = {};
   loadError: string | null = null;
   banner: string | null = null;
@@ -54,15 +66,22 @@ export class RetentionSettingsComponent implements OnInit {
   runs: RetentionRun[] = [];
   runsError: string | null = null;
 
-  constructor(private retention: RetentionService, public i18n: I18nService, private apiErrors: ApiErrorsService) {}
+  /** PRIV-A-10: patient files destroyed (counts only, no names). */
+  destructions: Destruction[] = [];
+  destructionsError: string | null = null;
+  csvBusy = false;
+  csvError: string | null = null;
+
+  constructor(private retention: RetentionService, private destruction: PatientDestructionService, public i18n: I18nService, private apiErrors: ApiErrorsService) {}
 
   private blank(): Record<Field, number | null> {
-    return { closedFollowUpMonths: null, deletedDocumentMonths: null, messageMonths: null, notificationMonths: null, auditMonths: null };
+    return allNull();
   }
 
   ngOnInit(): void {
     this.load();
     this.loadRuns();
+    this.loadDestructions();
   }
 
   load(): void {
@@ -81,11 +100,52 @@ export class RetentionSettingsComponent implements OnInit {
     });
   }
 
+  loadDestructions(): void {
+    this.destructionsError = null;
+    this.destruction.list().subscribe({
+      next: d => (this.destructions = d),
+      error: err => (this.destructionsError = this.apiErrors.text(err, 'settings.ret.d.error'))
+    });
+  }
+
+  downloadDestructionsCsv(): void {
+    if (this.csvBusy) {
+      return;
+    }
+    this.csvBusy = true;
+    this.csvError = null;
+    this.destruction.csv().subscribe({
+      next: file => {
+        this.csvBusy = false;
+        const href = URL.createObjectURL(file.blob);
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = file.filename;
+        a.click();
+        URL.revokeObjectURL(href);
+      },
+      error: () => {
+        this.csvBusy = false;
+        this.csvError = this.i18n.t('settings.ret.d.csvError');
+      }
+    });
+  }
+
+  /** The non-zero counts of a destruction, « Notes au dossier : 3, … » (never a name: the API sends none). */
+  destructionDetail(c: DestructionCounts): string {
+    const colon = this.i18n.lang === 'fr' ? '\u00a0' : '';
+    return DESTRUCTION_COUNT_KEYS.filter(k => (c[k] ?? 0) > 0).map(k => `${this.i18n.t(enumKey('destructionCount', k))}${colon}: ${c[k]}`).join(', ');
+  }
+
+  destructionTotal(c: DestructionCounts): number {
+    return DESTRUCTION_COUNT_KEYS.reduce((n, k) => n + (c[k] ?? 0), 0);
+  }
+
   private apply(s: RetentionSettings): void {
     this.current = s;
     for (const f of RETENTION_FIELDS) {
-      this.values[f.key] = s[f.key];
-      this.keep[f.key] = s[f.key] === null;
+      this.values[f.key] = s[f.key] ?? null;
+      this.keep[f.key] = (s[f.key] ?? null) === null;
     }
   }
 
@@ -105,7 +165,7 @@ export class RetentionSettingsComponent implements OnInit {
 
   /** Sending a null for "keep indefinitely"; blank or invalid numbers are reported per row. */
   private request(): RetentionSettingsRequest | null {
-    const out: RetentionSettingsRequest = { closedFollowUpMonths: null, deletedDocumentMonths: null, messageMonths: null, notificationMonths: null, auditMonths: null };
+    const out: RetentionSettingsRequest = allNull();
     const errors: Partial<Record<Field, string>> = {};
     for (const f of RETENTION_FIELDS) {
       if (this.keep[f.key]) {
@@ -131,7 +191,7 @@ export class RetentionSettingsComponent implements OnInit {
     const cur = this.current;
     return !!cur && RETENTION_FIELDS.some(f => {
       const next = req[f.key];
-      const old = cur[f.key];
+      const old = cur[f.key] ?? null;
       return next !== null && (old === null || next < old);
     });
   }

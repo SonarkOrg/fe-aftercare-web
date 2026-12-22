@@ -325,7 +325,7 @@ app-actor-select { display: flex; flex-direction: column; gap: 6px; }
 .radio-row { display: flex; align-items: center; gap: 8px; min-height: 32px; font: 400 14px/1.45 var(--font-text); }
 .radio-row input { width: 18px; height: 18px; }
 .radio-group .helper-line { margin-top: 0; }
-.notif-settings > .card, .retention-form, .dry-result { margin-bottom: 20px; }
+.notif-settings > .card, .retention-form, .dry-result, .retention-runs { margin-bottom: 20px; }
 .notif-settings > .banner, .retention-notice { margin-bottom: 16px; }
 .toggle-row .ns-provider { margin-left: auto; margin-right: 12px; }
 .ret-row .ret-input { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

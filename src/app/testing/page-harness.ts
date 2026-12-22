@@ -74,6 +74,7 @@ export function respond(url: string, method: string): unknown {
     [/^\/settings\/notifications$/, F.notificationSettings()],
     [/^\/settings\/retention$/, F.retentionSettings()],
     [/^\/retention\/runs$/, [F.retentionRun()]],
+    [/^\/settings\/destructions$/, []],
     [/^\/staff$/, [F.staffMember(), F.staffMember({ id: 2, displayName: 'Admin Test', accessRole: 'ADMIN', auth0Subject: 'dev|admin-1' })]],
     [/^\/reports\/summary$/, F.report()],
     [/^\/messages\/inbox$/, [F.conversation()]],

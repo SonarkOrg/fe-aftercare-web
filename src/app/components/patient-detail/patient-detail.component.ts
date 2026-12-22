@@ -227,6 +227,16 @@ export class PatientDetailComponent implements OnInit, OnDestroy {
     this.router.navigate([], { relativeTo: this.route, queryParams: { edit: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
+  /* ---------- destroy the file (PRIV-A-10, PATIENT_DELETE) ---------- */
+
+  destroyOpen = false;
+  destroyTrigger: HTMLElement | null = null;
+
+  openDestroy(trigger: HTMLElement | null): void {
+    this.destroyTrigger = trigger;
+    this.destroyOpen = true;
+  }
+
   closeEdit(): void {
     this.editPatient = null;
   }

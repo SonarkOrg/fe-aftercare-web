@@ -386,6 +386,7 @@ export function notificationSettings(over: Partial<NotificationSettings> = {}): 
 export function retentionSettings(over: Partial<RetentionSettings> = {}): RetentionSettings {
   return {
     closedFollowUpMonths: null, deletedDocumentMonths: null, messageMonths: null, notificationMonths: null, auditMonths: null,
+    deletedNoteMonths: null, deletedMedicalItemMonths: null, closedAppointmentMonths: null, communicationRegisterMonths: null,
     purgeEnabled: false, dryRun: true, updatedAt: null, updatedByName: null, ...over
   };
 }
@@ -393,6 +394,6 @@ export function retentionSettings(over: Partial<RetentionSettings> = {}): Retent
 export function retentionRun(over: Partial<RetentionRun> = {}): RetentionRun {
   return {
     id: 1, mode: 'DRY_RUN', trigger: 'MANUAL', status: 'SUCCEEDED', startedAt: '2026-10-14T15:00:00Z', finishedAt: '2026-10-14T15:00:02Z',
-    counts: { followUps: 3, checkIns: 20, alerts: 4, documents: 0, messages: 12, notifications: 40, auditEvents: 0 }, actorName: 'Dev Admin', ...over
+    counts: { followUps: 3, checkIns: 20, alerts: 4, documents: 0, messages: 12, notifications: 40, auditEvents: 0, notes: 2, medicalItems: 1, appointments: 5, intakes: 4, communications: 0 }, actorName: 'Dev Admin', ...over
   };
 }

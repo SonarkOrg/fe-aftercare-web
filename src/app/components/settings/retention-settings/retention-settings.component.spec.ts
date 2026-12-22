@@ -30,10 +30,11 @@ describe('RetentionSettingsComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   };
-  async function init(settings: object = retentionSettings(), runs: object[] = []) {
+  async function init(settings: object = retentionSettings(), runs: object[] = [], destructions: object[] = []) {
     await settle();
     http.expectOne(`${api}/settings/retention`).flush(settings);
     http.expectOne(`${api}/retention/runs`).flush(runs);
+    http.expectOne(`${api}/settings/destructions`).flush(destructions);
     await settle();
   }
   const q = <T extends HTMLElement>(sel: string) => el.querySelector<T>(sel)!;
@@ -59,18 +60,20 @@ describe('RetentionSettingsComponent', () => {
     expect(q('.retention-notice strong').textContent).toBe(NOTICE);
     http.expectOne(`${api}/settings/retention`).flush('x', { status: 500, statusText: 'Server Error' });
     http.expectOne(`${api}/retention/runs`).flush([]);
+    http.expectOne(`${api}/settings/destructions`).flush([]);
     await settle();
     expect(q('.retention-notice')).not.toBeNull();
     expect(q('.banner--error').textContent).toContain('Server error. Please try again later.');
   });
 
-  it('has the five rows with their labels and help; empty periods are "Keep indefinitely" and disabled', async () => {
+  it('has the nine rows with their labels and help; empty periods are "Keep indefinitely" and disabled', async () => {
     await init();
     expect(Array.from(el.querySelectorAll('.ret-row > .form-group > label')).map(l => l.textContent)).toEqual([
-      'Closed or expired follow-ups (with their check-ins and alerts)', 'Documents marked deleted', 'Patient messages', 'Notification history', 'Access log']);
+      'Closed or expired follow-ups (with their check-ins and alerts)', 'Documents marked deleted', 'Patient messages', 'Notification history', 'Access log',
+      'Deleted notes', 'Deleted medical items (allergies, medications, procedures, diagnoses)', 'Completed, cancelled or missed appointments (with questionnaires)', 'External communications register']);
     expect(q('[data-field=deletedDocumentMonths] .ret-help').textContent).toContain('Active documents are never purged automatically.');
     expect(q('[data-field=auditMonths] .ret-help').textContent).toContain('Applies only to access-log entries; other purges never delete them.');
-    for (const f of ['closedFollowUpMonths', 'deletedDocumentMonths', 'messageMonths', 'notificationMonths', 'auditMonths']) {
+    for (const f of ['closedFollowUpMonths', 'deletedDocumentMonths', 'messageMonths', 'notificationMonths', 'auditMonths', 'deletedNoteMonths', 'deletedMedicalItemMonths', 'closedAppointmentMonths', 'communicationRegisterMonths']) {
       expect(keep(f).checked).withContext(f).toBeTrue();
       expect(input(f).disabled).withContext(f).toBeTrue();
       expect(input(f).min).toBe(f === 'auditMonths' ? '12' : '1');
@@ -98,7 +101,7 @@ describe('RetentionSettingsComponent', () => {
     await settle();
   });
 
-  it('PUTs exactly the five periods (months or null)', async () => {
+  it('PUTs exactly the nine periods (months or null)', async () => {
     await init();
     await uncheckKeep('closedFollowUpMonths');
     await type('closedFollowUpMonths', '24');
@@ -110,14 +113,14 @@ describe('RetentionSettingsComponent', () => {
     await settle();
     const r = http.expectOne(`${api}/settings/retention`);
     expect(r.request.method).toBe('PUT');
-    expect(r.request.body).toEqual({ closedFollowUpMonths: 24, deletedDocumentMonths: null, messageMonths: 84, notificationMonths: null, auditMonths: null });
+    expect(r.request.body).toEqual({ closedFollowUpMonths: 24, deletedDocumentMonths: null, messageMonths: 84, notificationMonths: null, auditMonths: null, deletedNoteMonths: null, deletedMedicalItemMonths: null, closedAppointmentMonths: null, communicationRegisterMonths: null });
     r.flush(retentionSettings({ closedFollowUpMonths: 24, messageMonths: 84, updatedByName: 'Dev Admin' }));
     await settle();
     expect(q('[role=status]').textContent).toContain('Saved.');
   });
 
   describe('the shorten confirmation', () => {
-    const body = (over: object) => ({ closedFollowUpMonths: null, deletedDocumentMonths: null, messageMonths: null, notificationMonths: null, auditMonths: null, ...over });
+    const body = (over: object) => ({ closedFollowUpMonths: null, deletedDocumentMonths: null, messageMonths: null, notificationMonths: null, auditMonths: null, deletedNoteMonths: null, deletedMedicalItemMonths: null, closedAppointmentMonths: null, communicationRegisterMonths: null, ...over });
 
     it('appears when a period goes from indefinite to a number, and Cancel sends nothing', async () => {
       await init();
@@ -243,7 +246,8 @@ describe('RetentionSettingsComponent', () => {
       http.expectOne(`${api}/retention/runs`).flush([retentionRun()]); // the runs list refreshes
       await settle();
       const rows = Array.from(el.querySelectorAll('.dry-result tbody tr')).map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent!.trim()));
-      expect(rows).toEqual([['Follow-ups', '3'], ['Check-ins', '20'], ['Alerts', '4'], ['Documents', '0'], ['Messages', '12'], ['Notifications', '40'], ['Access-log entries', '0']]);
+      expect(rows).toEqual([['Follow-ups', '3'], ['Check-ins', '20'], ['Alerts', '4'], ['Documents', '0'], ['Messages', '12'], ['Notifications', '40'], ['Access-log entries', '0'],
+        ['Deleted notes', '2'], ['Deleted medical history items', '1'], ['Appointments', '5'], ['Appointment questionnaires', '4'], ['Communication register entries', '0']]);
       expect(q('.dry-result').textContent).toContain('Nothing was deleted.');
     });
 
@@ -261,11 +265,11 @@ describe('RetentionSettingsComponent', () => {
     it('lists started, mode, trigger, status, the total with its parts, and who', async () => {
       await init(retentionSettings(), [
         retentionRun(),
-        retentionRun({ id: 2, mode: 'PURGE', trigger: 'SCHEDULED', status: 'FAILED', actorName: null, counts: { followUps: 0, checkIns: 0, alerts: 0, documents: 0, messages: 1, notifications: 2, auditEvents: 0 } })]);
+        retentionRun({ id: 2, mode: 'PURGE', trigger: 'SCHEDULED', status: 'FAILED', actorName: null, counts: { followUps: 0, checkIns: 0, alerts: 0, documents: 0, messages: 1, notifications: 2, auditEvents: 0, notes: 0, medicalItems: 0, appointments: 0, intakes: 0, communications: 0 } })]);
       const rows = Array.from(el.querySelectorAll('.retention-runs tbody tr'));
       expect(rows.length).toBe(2);
       const cells = (i: number) => Array.from(rows[i].querySelectorAll('td')).map(td => td.textContent!.replace(/\s+/g, ' ').trim());
-      expect(cells(0)).toEqual(['2026-10-14 11:00', 'Dry run', 'Manual', '✓Succeeded', '79Follow-ups: 3, Check-ins: 20, Alerts: 4, Documents: 0, Messages: 12, Notifications: 40, Access-log entries: 0', 'Dev Admin']);
+      expect(cells(0)).toEqual(['2026-10-14 11:00', 'Dry run', 'Manual', '✓Succeeded', '91Follow-ups: 3, Check-ins: 20, Alerts: 4, Documents: 0, Messages: 12, Notifications: 40, Access-log entries: 0, Deleted notes: 2, Deleted medical history items: 1, Appointments: 5, Appointment questionnaires: 4, Communication register entries: 0', 'Dev Admin']);
       expect(cells(1)[1]).toBe('Purge');
       expect(cells(1)[2]).toBe('Scheduled');
       expect(cells(1)[3]).toBe('▲Failed');
@@ -278,12 +282,55 @@ describe('RetentionSettingsComponent', () => {
       await settle();
       http.expectOne(`${api}/settings/retention`).flush(retentionSettings());
       http.expectOne(`${api}/retention/runs`).flush('x', { status: 500, statusText: 'Server Error' });
+      http.expectOne(`${api}/settings/destructions`).flush([]);
       await settle();
       expect(q('.retention-runs .banner--error').textContent).toContain('Server error. Please try again later.');
       q<HTMLButtonElement>('.retention-runs .banner--error button').click();
       http.expectOne(`${api}/retention/runs`).flush([]);
       await settle();
       expect(q('.retention-runs').textContent).toContain('No runs yet.');
+    });
+  });
+
+  describe('Destroyed files (PRIV-A-10)', () => {
+    const counts = { followUps: 1, checkIns: 0, alerts: 0, appointments: 0, intakes: 0, notes: 3, medicalItems: 0, documents: 0, messages: 0, contacts: 0, careTeam: 0, notifications: 0, accessLinks: 0, duplicateFlags: 0, restrictions: 0, communications: 0 };
+    const row = { id: 4, patientId: 17, destroyedAt: '2026-12-14T15:00:00Z', destroyedByName: 'Dev Admin', reason: 'PATIENT_REQUEST', counts };
+
+    it('lists date, file number, reason, the non-zero counts and who, without any name', async () => {
+      await init(retentionSettings(), [], [row]);
+      const cells = Array.from(el.querySelectorAll('.retention-destructions tbody tr td')).map(td => td.textContent!.replace(/\s+/g, ' ').trim());
+      expect(cells).toEqual(['2026-12-14 10:00', 'File #17', 'Request from the person', '4Follow-ups: 1, Notes: 3', 'Dev Admin']);
+    });
+
+    it('says so when empty and offers a retry when the list fails', async () => {
+      await init();
+      expect(q('.retention-destructions').textContent).toContain('No file has been destroyed.');
+      fixture.componentInstance.destructionsError = 'x';
+      fixture.componentInstance.loadDestructions();
+      http.expectOne(`${api}/settings/destructions`).flush('x', { status: 500, statusText: 'Server Error' });
+      await settle();
+      expect(q('.retention-destructions .banner--error').textContent).toContain('Server error. Please try again later.');
+    });
+
+    it('downloads the CSV through a blob link, once at a time', async () => {
+      await init(retentionSettings(), [], [row]);
+      const click = spyOn(HTMLAnchorElement.prototype, 'click');
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:x');
+      spyOn(URL, 'revokeObjectURL');
+      q<HTMLButtonElement>('.download-destructions').click();
+      q<HTMLButtonElement>('.download-destructions').click();
+      const r = http.expectOne(r => r.url === `${api}/settings/destructions` && r.params.get('format') === 'csv');
+      r.flush(new Blob(['a;b']), { headers: { 'Content-Disposition': 'attachment; filename="destroyed-files.csv"' } });
+      await settle();
+      expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('a failed CSV shows an error', async () => {
+      await init();
+      q<HTMLButtonElement>('.download-destructions').click();
+      http.expectOne(r => r.params.get('format') === 'csv').flush(new Blob(['x']), { status: 500, statusText: 'Server Error' });
+      await settle();
+      expect(q('.retention-destructions .banner--error').textContent).toContain('Could not download the CSV file.');
     });
   });
 });

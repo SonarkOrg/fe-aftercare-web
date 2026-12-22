@@ -10,6 +10,8 @@ import type { AllergySeverity } from '../models/medical.model';
 import type {
   ContactConsent, EmailProvider, NotificationChannel, NotificationError, NotificationStatus, NotificationTemplate, SmsProvider
 } from '../models/notification.model';
+import type { DestructionCountKey, DestructionReason } from '../models/patient-destruction.model';
+import { DESTRUCTION_COUNT_KEYS, DESTRUCTION_REASONS } from '../models/patient-destruction.model';
 import type { RetentionMode, RetentionRunStatus, RetentionTrigger } from '../models/retention.model';
 import type { Language } from '../models/settings.model';
 import type { StaffRole } from '../models/staff.model';
@@ -82,5 +84,7 @@ export const ENUM_VALUES: Record<EnumGroup, string[]> = {
   }),
   commRecipient: keys<RecipientKind>({
     HEALTH_PROFESSIONAL: true, ORGANISME: true, INSURER: true, LAWYER: true, COURT_OR_POLICE: true, DELEGATE: true, SUBCONTRACTOR: true, OTHER: true
-  })
+  }),
+  destructionReason: keys<DestructionReason>(Object.fromEntries(DESTRUCTION_REASONS.map(r => [r, true])) as Record<DestructionReason, true>),
+  destructionCount: keys<DestructionCountKey>(Object.fromEntries(DESTRUCTION_COUNT_KEYS.map(r => [r, true])) as Record<DestructionCountKey, true>)
 };

@@ -21,7 +21,7 @@ describe('RetentionService', () => {
     let r = http.expectOne(`${api}/settings/retention`);
     expect(r.request.method).toBe('GET');
     r.flush(retentionSettings());
-    const body = { closedFollowUpMonths: 24, deletedDocumentMonths: null, messageMonths: 84, notificationMonths: null, auditMonths: null };
+    const body = { closedFollowUpMonths: 24, deletedDocumentMonths: null, messageMonths: 84, notificationMonths: null, auditMonths: null, deletedNoteMonths: null, deletedMedicalItemMonths: null, closedAppointmentMonths: null, communicationRegisterMonths: null };
     svc.save(body).subscribe();
     r = http.expectOne(`${api}/settings/retention`);
     expect([r.request.method, r.request.body]).toEqual(['PUT', body]);

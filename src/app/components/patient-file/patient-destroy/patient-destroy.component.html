@@ -1,0 +1,68 @@
+<div class="drawer-backdrop" (click)="close()"></div>
+<div class="drawer patient-destroy" #panelEl tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="destroy-title">
+ <form (ngSubmit)="confirm()" novalidate>
+  <div class="drawer__header">
+    <h2 id="destroy-title">{{ 'pd.destroy.title' | t }}</h2>
+    <button type="button" class="btn btn--ghost btn--icon" [attr.aria-label]="'common.close' | t" (click)="close()"><app-icon name="close"></app-icon></button>
+  </div>
+
+  <ng-container *ngIf="step === 'preview'">
+    <div class="drawer__body">
+      <div class="banner banner--error" role="alert" *ngIf="loadError"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ loadError }} <button type="button" class="btn btn--ghost btn--sm" (click)="loadPreview()">{{ 'common.retry' | t }}</button></span></div>
+      <p class="muted" *ngIf="!preview && !loadError" aria-busy="true">{{ 'pd.destroy.loading' | t }}</p>
+      <ng-container *ngIf="preview">
+        <div class="banner banner--error destroy-open-care" role="alert" *ngIf="hasOpenCare">
+          <span class="banner__glyph" aria-hidden="true">▲</span>
+          <span><strong>{{ 'pd.destroy.openCare' | t }}</strong><br>{{ 'pd.destroy.openCounts' | t:{ followUps: preview.openItems.activeFollowUps, appointments: preview.openItems.futureAppointments } }}</span>
+        </div>
+        <p class="destroy-intro">{{ (shown.length ? 'pd.destroy.willDelete' : 'pd.destroy.nothing') | t }}</p>
+        <dl class="kv destroy-counts" *ngIf="shown.length">
+          <ng-container *ngFor="let c of shown">
+            <dt>{{ c.key | enumLabel:'destructionCount' }}</dt>
+            <dd class="num" [attr.data-count]="c.key">{{ c.n }}</dd>
+          </ng-container>
+        </dl>
+      </ng-container>
+    </div>
+    <div class="drawer__footer">
+      <button type="button" class="btn btn--secondary" (click)="close()">{{ (hasOpenCare ? 'common.close' : 'common.cancel') | t }}</button>
+      <button type="button" class="btn btn--primary destroy-next" *ngIf="preview && !hasOpenCare" (click)="next()">{{ 'pd.destroy.next' | t }}</button>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="step === 'confirm'">
+    <div class="drawer__body">
+      <div class="banner banner--warning destroy-warning" role="note"><span class="banner__glyph" aria-hidden="true">●</span><span><strong>{{ 'pd.destroy.warning' | t }}</strong></span></div>
+      <div class="banner banner--error destroy-open-care" role="alert" *ngIf="openCareBanner"><span class="banner__glyph" aria-hidden="true">▲</span><span>{{ 'pd.destroy.openCare' | t }}</span></div>
+      <div class="banner banner--error error-message" role="alert" *ngIf="banner"><span class="banner__glyph" aria-hidden="true">▲</span><span><strong>{{ 'common.errorLabel' | t }}</strong> {{ banner }}</span></div>
+      <div class="form-group">
+        <label for="destroy-reason">{{ 'pd.destroy.reason' | t }}</label>
+        <select id="destroy-reason" name="reason" [(ngModel)]="reason" (ngModelChange)="touch()" [attr.aria-invalid]="fieldErrors.reason ? 'true' : null" [attr.aria-describedby]="fieldErrors.reason ? 'destroy-reason-err' : null">
+          <option value="" disabled>{{ 'pd.destroy.reasonPlaceholder' | t }}</option>
+          <option *ngFor="let r of reasons" [value]="r">{{ r | enumLabel:'destructionReason' }}</option>
+        </select>
+        <span class="field-error" id="destroy-reason-err" role="alert" *ngIf="fieldErrors.reason">{{ fieldErrors.reason }}</span>
+      </div>
+      <div class="form-group">
+        <label for="destroy-name">{{ 'pd.destroy.confirmName' | t }}</label>
+        <input type="text" id="destroy-name" name="confirmLastName" [(ngModel)]="lastName" (ngModelChange)="touch()" autocomplete="off" autocapitalize="off" spellcheck="false"
+               [attr.aria-invalid]="fieldErrors.confirmLastName ? 'true' : null" [attr.aria-describedby]="fieldErrors.confirmLastName ? 'destroy-name-err' : null">
+        <span class="field-error" id="destroy-name-err" role="alert" *ngIf="fieldErrors.confirmLastName">{{ fieldErrors.confirmLastName }}</span>
+      </div>
+    </div>
+    <div class="drawer__footer">
+      <button type="button" class="btn btn--secondary" [disabled]="busy" (click)="close()">{{ 'common.cancel' | t }}</button>
+      <button type="submit" class="btn btn--danger destroy-confirm" [disabled]="!canConfirm">{{ (busy ? 'pd.destroy.working' : 'pd.destroy.confirm') | t }}</button>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="step === 'done'">
+    <div class="drawer__body">
+      <div class="banner banner--info destroy-done" id="destroy-done" tabindex="-1" role="status"><span class="banner__glyph" aria-hidden="true">✓</span><span>{{ doneText }}</span></div>
+    </div>
+    <div class="drawer__footer">
+      <button type="button" class="btn btn--primary destroy-leave" (click)="leave()">{{ 'shell.nav.patients' | t }}</button>
+    </div>
+  </ng-container>
+ </form>
+</div>
