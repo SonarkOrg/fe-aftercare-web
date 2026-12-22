@@ -1,4 +1,4 @@
-import { Component, ElementRef, QueryList, ViewChildren } from '@angular/core';
+import { Component, ElementRef, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 
 export type PrivacyTab = 'log' | 'register';
 const TABS: PrivacyTab[] = ['log', 'register'];
@@ -8,8 +8,10 @@ const TABS: PrivacyTab[] = ['log', 'register'];
  * communications register (PRIV-A-25). A-24 / A-27 add their tabs after these. A tab's content is created on first open and kept (hidden).
  */
 @Component({
-  selector: 'app-privacy',
-  templateUrl: './privacy.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-privacy',
+    templateUrl: './privacy.component.html',
+    standalone: false
 })
 export class PrivacyComponent {
   readonly tabs = TABS;

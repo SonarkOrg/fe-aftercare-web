@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { QuestionnaireDefinitionService } from '../../../Services/QuestionnaireDefinition.service';
 import { FhirItem } from '../../../fhir/fhir.model';
@@ -24,8 +24,10 @@ function findItem(items: FhirItem[] | undefined, linkId: string): FhirItem | und
 
 /** Read-only view of the alert thresholds, built from the form definitions (no endpoint of its own). */
 @Component({
-  selector: 'app-alert-rules',
-  templateUrl: './alert-rules.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-alert-rules',
+    templateUrl: './alert-rules.component.html',
+    standalone: false
 })
 export class AlertRulesComponent implements OnInit {
   defs: QuestionnaireDefinitionDetail[] = [];

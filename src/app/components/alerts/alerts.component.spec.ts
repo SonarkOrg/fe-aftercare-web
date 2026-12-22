@@ -1,6 +1,6 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -9,6 +9,7 @@ import { alertDto, providePermissions, missedAlert } from '../../testing/fixture
 import { AlertTableComponent } from '../alert-table/alert-table.component';
 import { AlertsComponent } from './alerts.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AlertsComponent', () => {
   let fixture: ComponentFixture<AlertsComponent>;
@@ -19,10 +20,10 @@ describe('AlertsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [AlertsComponent, AlertTableComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }]
-    }).compileComponents();
+    declarations: [AlertsComponent, AlertTableComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AlertsComponent);
     el = fixture.nativeElement;
@@ -126,10 +127,10 @@ describe('AlertsComponent type filter', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [AlertsComponent, AlertTableComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }]
-    }).compileComponents();
+    declarations: [AlertsComponent, AlertTableComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AlertsComponent);
     el = fixture.nativeElement;

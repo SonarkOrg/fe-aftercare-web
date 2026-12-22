@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { Permissions } from '../../auth/permissions.service';
 import { NotificationService } from '../../Services/Notification.service';
 import { ApiErrorsService } from '../../i18n/api-errors';
@@ -16,10 +16,10 @@ const CHANNEL_WORD: Record<NotificationChannel, TKey> = { EMAIL: 'sendLink.chann
 
 /** "Send link": queues the patient link by email or SMS (consent, channel and address are checked by the server). */
 @Component({
-  selector: 'app-send-link',
-  standalone: true,
-  imports: [CommonModule, RouterModule, I18nModule],
-  templateUrl: './send-link.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-send-link',
+    imports: [CommonModule, RouterModule, I18nModule],
+    templateUrl: './send-link.component.html'
 })
 export class SendLinkComponent {
   @Input() kind: 'follow-up' | 'appointment' = 'follow-up';

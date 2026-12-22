@@ -1,5 +1,5 @@
-import { HTTP_INTERCEPTORS, HttpClient } from '@angular/common/http';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -18,9 +18,9 @@ describe('ForbiddenInterceptor', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, RouterTestingModule],
-      providers: [{ provide: HTTP_INTERCEPTORS, useClass: ForbiddenInterceptor, multi: true }]
-    });
+    imports: [RouterTestingModule],
+    providers: [{ provide: HTTP_INTERCEPTORS, useClass: ForbiddenInterceptor, multi: true }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     http = TestBed.inject(HttpClient);
     mock = TestBed.inject(HttpTestingController);
     navigate = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);

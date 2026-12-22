@@ -1,10 +1,11 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { QuestionnairesComponent } from './questionnaires.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('QuestionnairesComponent', () => {
   let fixture: ComponentFixture<QuestionnairesComponent>;
@@ -12,9 +13,10 @@ describe('QuestionnairesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule],
-      declarations: [QuestionnairesComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [QuestionnairesComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(QuestionnairesComponent);
   });

@@ -60,7 +60,7 @@
   <p class="fd-hint fd-hint--walkin" *ngIf="walkInFor && !locked">{{ 'fd.box.walkInTabHint' | t }}</p>
   <p class="fd-hint fd-hint--card" role="status" *ngIf="cardReadShown"><span aria-hidden="true">✓</span> {{ 'fd.card.read' | t }}</p>
 
-  <app-walk-in *ngIf="walkInFor && !locked" [name]="walkInFor.firstName + ' ' + walkInFor.lastName" [choice]="walkInChoice" [options]="data?.walkInOptions" [busy]="walkBusy"
+  <app-walk-in *ngIf="walkInFor && !locked" [name]="walkInFor.firstName + ' ' + walkInFor.lastName" [choice]="walkInChoice" [options]="$safeNavigationMigration(data?.walkInOptions)" [busy]="walkBusy"
                (choiceChange)="onWalkInChoice($event)" (create)="createWalkIn()" (cancelled)="cancelWalkIn()"></app-walk-in>
 
   <div class="banner banner--info" role="status" *ngIf="data && readOnly"><span class="banner__glyph" aria-hidden="true">ℹ</span><span>{{ 'fd.hero.pastDay' | t }}</span></div>

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, ChangeDetectionStrategy } from '@angular/core';
 import { AppointmentService } from '../../../Services/Appointment.service';
 import { ArrivalService } from '../../../Services/Arrival.service';
 import { Permissions } from '../../../auth/permissions.service';
@@ -12,8 +12,10 @@ import { ContactConsent } from '../../../models/notification.model';
 
 /** Expanded part of a row: fixes the usual blockers (consent, questionnaire link) without leaving the screen. */
 @Component({
-  selector: 'app-fix-panel',
-  templateUrl: './fix-panel.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-fix-panel',
+    templateUrl: './fix-panel.component.html',
+    standalone: false
 })
 export class FixPanelComponent implements OnChanges {
   @Input() row!: ArrivalRow;

@@ -1,5 +1,5 @@
-import { DOCUMENT, CommonModule } from '@angular/common';
-import { Component, ElementRef, EventEmitter, HostListener, Inject, OnInit, Output, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, ElementRef, EventEmitter, HostListener, Inject, OnInit, Output, ViewChild, DOCUMENT, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs';
 import { SettingsService } from '../../../Services/Settings.service';
@@ -25,11 +25,11 @@ const blankToNull = (v: string | null | undefined): string | null => (v ?? '').t
  * initial bundle). Only the first and last name are required; every blank field is sent as null.
  */
 @Component({
-  selector: 'app-add-patient-drawer',
-  standalone: true,
-  imports: [CommonModule, FormsModule, I18nModule],
-  templateUrl: './add-patient-drawer.component.html',
-  styles: [`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-add-patient-drawer',
+    imports: [CommonModule, FormsModule, I18nModule],
+    templateUrl: './add-patient-drawer.component.html',
+    styles: [`
     .dup-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
     .dup-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
     .consent-group { border: 0; margin: 0; padding: 0; min-width: 0; }

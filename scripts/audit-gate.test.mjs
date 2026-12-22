@@ -148,7 +148,10 @@ test('waiver reasons that say "no formatDate/formatNumber calls" or call an SSR 
   assert.doesNotMatch(text, /no formatDate\/formatNumber calls/);
   // The two router advisories are SSR-only (npm audit titles), so their rows must say so.
   for (const id of ['GHSA-ff3f-86qr-9cv3', 'GHSA-62vg-58rm-qff7']) {
+    // The waiver table is empty since PRIV-A-47b (Angular 22); a row for one of these ids, if it ever comes back, must still say so.
     const row = text.split('\n').find(l => l.includes(id));
-    assert.match(row, /no SSR/i, id);
+    if (row) {
+      assert.match(row, /no SSR/i, id);
+    }
   }
 });

@@ -1,12 +1,13 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../i18n/i18n.service';
 import { IconName } from '../icon/icon.component';
 
 export const RING_C = 2 * Math.PI * 21.5; // circumference of r = 21.5
 
 @Component({
-  selector: 'app-ring-tile',
-  template: `<a class="tile" *ngIf="link; else plain" [routerLink]="link" [queryParams]="params"><ng-container *ngTemplateOutlet="body"></ng-container></a>
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-ring-tile',
+    template: `<a class="tile" *ngIf="link; else plain" [routerLink]="link" [queryParams]="params"><ng-container *ngTemplateOutlet="body"></ng-container></a>
 <ng-template #plain><div class="tile"><ng-container *ngTemplateOutlet="body"></ng-container></div></ng-template>
 <ng-template #body>
   <span class="ring" role="img" [attr.aria-label]="aria">
@@ -17,7 +18,8 @@ export const RING_C = 2 * Math.PI * 21.5; // circumference of r = 21.5
   <span class="tile__label"><ng-container *ngFor="let l of lines; let last = last">{{ last ? l : l + ' ' }}<br *ngIf="!last"></ng-container></span>
   <span class="tile__value">{{ value }}<i *ngIf="total !== null"> / {{ total }}</i></span>
   <span class="tile__sub" *ngIf="sub">{{ sub }}</span>
-</ng-template>`
+</ng-template>`,
+    standalone: false
 })
 export class RingTileComponent {
   constructor(private i18n: I18nService) {}

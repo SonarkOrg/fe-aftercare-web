@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../i18n/i18n.service';
 import { SeriesPoint } from '../care.model';
 import { chartTextFor } from '../chart-text';
@@ -11,9 +11,11 @@ export type ChartVariant = Variant | 'spark';
 export type ThresholdState = 'known' | 'loading' | 'failed';
 
 @Component({
-  selector: 'app-trend-chart',
-  templateUrl: './trend-chart.component.html',
-  styleUrl: './trend-chart.component.css'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-trend-chart',
+    templateUrl: './trend-chart.component.html',
+    styleUrl: './trend-chart.component.css',
+    standalone: false
 })
 export class TrendChartComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() points: SeriesPoint[] = [];

@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { I18nService } from '../../i18n/i18n.service';
 
@@ -9,15 +9,17 @@ const opened$ = new Subject<RowMenuComponent>();
 
 /** The "more" button of a row with a small menu (Edit, Remove, ...). Esc, outside clicks and leaving it with Tab close it; Up/Down move between items. */
 @Component({
-  selector: 'app-row-menu',
-  template: `<span class="row-menu-wrap">
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-row-menu',
+    template: `<span class="row-menu-wrap">
   <button #btn type="button" class="chev more-btn" aria-haspopup="menu" [attr.aria-expanded]="open" [attr.aria-label]="label ?? ('common.actions' | t)" (click)="toggle($event)">
     <app-icon name="more-horizontal" [size]="16"></app-icon>
   </button>
   <div class="row-menu" role="menu" *ngIf="open" [attr.aria-label]="label ?? ('common.actions' | t)">
     <button type="button" role="menuitem" class="row-menu__item" *ngFor="let i of items" [attr.data-key]="i.key" (click)="pick(i)">{{ i.label }}</button>
   </div>
-</span>`
+</span>`,
+    standalone: false
 })
 export class RowMenuComponent implements OnDestroy {
   /** Already translated; defaults to "Actions". */

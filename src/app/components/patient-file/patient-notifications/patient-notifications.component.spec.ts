@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -10,6 +10,7 @@ import { CLINIC, contactPrefs, notification, providePermissions } from '../../..
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { PatientNotificationsComponent } from './patient-notifications.component';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientNotificationsComponent', () => {
   const api = environment.apiUrl;
@@ -19,10 +20,10 @@ describe('PatientNotificationsComponent', () => {
 
   function setup(role: AccessRole = 'NURSE') {
     TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule],
-      declarations: [PatientNotificationsComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role), { provide: SettingsService, useValue: { clinic$: of(CLINIC) } }]
-    });
+    declarations: [PatientNotificationsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule],
+    providers: [providePermissions(role), { provide: SettingsService, useValue: { clinic$: of(CLINIC) } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientNotificationsComponent);
     fixture.componentInstance.patientId = 5;

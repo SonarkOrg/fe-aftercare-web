@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, ChangeDetectionStrategy } from '@angular/core';
 import { AppointmentType } from '../../../models/appointment.model';
 import { Specialty } from '../../../models/follow-up.model';
 
@@ -30,8 +30,10 @@ export function writeWalkInChoice(c: WalkInChoice): void {
  * and Tab in the box cycles the type, so a visit is a few keys.
  */
 @Component({
-  selector: 'app-walk-in',
-  templateUrl: './walk-in.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-walk-in',
+    templateUrl: './walk-in.component.html',
+    standalone: false
 })
 export class WalkInComponent implements OnChanges {
   @Input() name = '';

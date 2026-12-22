@@ -1,14 +1,17 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Permission } from '../models/me.model';
 import { me } from '../testing/fixtures';
 import { CanDirective } from './can.directive';
 import { Permissions } from './permissions.service';
 import { I18nTestingModule } from '../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 @Component({
-  template: `<p id="one" *appCan="'CLINICAL_READ'">clinical</p><p id="any" *appCan="['CLINICAL_WRITE', 'APPOINTMENT_WRITE']">any</p><p id="dyn" *appCan="needed">dyn</p>`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `<p id="one" *appCan="'CLINICAL_READ'">clinical</p><p id="any" *appCan="['CLINICAL_WRITE', 'APPOINTMENT_WRITE']">any</p><p id="dyn" *appCan="needed">dyn</p>`,
+    standalone: false
 })
 class HostComponent {
   needed: Permission | Permission[] = 'SETTINGS_MANAGE';
@@ -20,7 +23,7 @@ describe('*appCan', () => {
   const has = (id: string) => !!fixture.nativeElement.querySelector('#' + id);
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [I18nTestingModule.forLang(), HttpClientTestingModule], declarations: [HostComponent, CanDirective] });
+    TestBed.configureTestingModule({ declarations: [HostComponent, CanDirective], imports: [I18nTestingModule.forLang()], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     permissions = TestBed.inject(Permissions);
     fixture = TestBed.createComponent(HostComponent);
   });

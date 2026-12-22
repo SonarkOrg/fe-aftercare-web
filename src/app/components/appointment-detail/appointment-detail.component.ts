@@ -1,5 +1,5 @@
 import { NotificationService } from '../../Services/Notification.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AppointmentService } from '../../Services/Appointment.service';
 import { AccessLinkService } from '../../Services/AccessLink.service';
@@ -18,8 +18,10 @@ import { cardNoteChip, ChipSpec } from '../../shared/status';
 import { PageTitleService } from '../../shell/page-title.service';
 
 @Component({
-  selector: 'app-appointment-detail',
-  templateUrl: './appointment-detail.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-appointment-detail',
+    templateUrl: './appointment-detail.component.html',
+    standalone: false
 })
 export class AppointmentDetailComponent implements OnInit {
   id = 0;

@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../environments/environment';
 import { PrivacyGate } from '../../../models/privacy-gate.model';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { PrivacyGatesComponent } from './privacy-gates.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PrivacyGatesComponent (PRIV-A-40)', () => {
   const url = `${environment.apiUrl}/settings/privacy-gates`;
@@ -16,9 +17,10 @@ describe('PrivacyGatesComponent (PRIV-A-40)', () => {
 
   async function init(lang: 'fr' | 'en', list: PrivacyGate[]) {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(lang), HttpClientTestingModule, FormsModule],
-      declarations: [PrivacyGatesComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PrivacyGatesComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(lang), FormsModule],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PrivacyGatesComponent);
     el = fixture.nativeElement;
@@ -105,9 +107,10 @@ describe('PrivacyGatesComponent (PRIV-A-40)', () => {
 
   it('a failed load shows a banner with a retry button', async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang('en'), HttpClientTestingModule, FormsModule],
-      declarations: [PrivacyGatesComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PrivacyGatesComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang('en'), FormsModule],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PrivacyGatesComponent);
     el = fixture.nativeElement;

@@ -1,6 +1,6 @@
 import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
@@ -9,6 +9,7 @@ import { JANE, medical, staffMember, providePermissions } from '../../../testing
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { PatientMedicalComponent, REVEAL_MS } from './patient-medical.component';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientMedicalComponent', () => {
   let fixture: ComponentFixture<PatientMedicalComponent>;
@@ -20,10 +21,10 @@ describe('PatientMedicalComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('NURSE')],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientMedicalComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PatientMedicalComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientMedicalComponent);
     component = fixture.componentInstance;

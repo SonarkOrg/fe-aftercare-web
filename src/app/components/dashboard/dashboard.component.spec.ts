@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { accessLinkInputs } from '../../testing/access-link-inputs';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { of } from 'rxjs';
@@ -15,6 +15,7 @@ import { CLINIC, JANE_ROW, SEED_RULES, alertDto, missedAlert, appointment, check
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { DashboardComponent } from './dashboard.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('DashboardComponent', () => {
   let fixture: ComponentFixture<DashboardComponent>;
@@ -49,14 +50,13 @@ describe('DashboardComponent', () => {
   beforeEach(async () => {
     alertCount = { refresh: jasmine.createSpy('refresh') };
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule, FormsModule],
-      declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), 
+    declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule, FormsModule],
+    providers: [providePermissions('NURSE'),
         { provide: StaffAuth, useValue: { userName$: of('Dev Nurse') } },
         { provide: AlertCountService, useValue: alertCount },
-        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } }
-      ]
-    }).compileComponents();
+        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DashboardComponent);
     component = fixture.componentInstance;
@@ -325,15 +325,17 @@ describe('DashboardComponent without CLINICAL_READ (reception)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule, FormsModule],
-      declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [
+    declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule, FormsModule],
+    providers: [
         providePermissions('RECEPTION'),
         { provide: StaffAuth, useValue: { userName$: of(null) } },
         { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } },
-        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } }
-      ]
-    }).compileComponents();
+        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting()
+    ]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DashboardComponent);
     el = fixture.nativeElement;
@@ -427,15 +429,17 @@ describe('DashboardComponent without CLINICAL_READ (reception)', () => {
 describe('DashboardComponent buttons by permission', () => {
   it('hides New appointment and Add patient from a member without those permissions', async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule, FormsModule],
-      declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [
+    declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule, FormsModule],
+    providers: [
         providePermissions('NURSE', { permissions: ['CLINICAL_READ', 'PATIENT_READ'] }),
         { provide: StaffAuth, useValue: { userName$: of('Dev Nurse') } },
         { provide: AlertCountService, useValue: { refresh: () => undefined } },
-        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } }
-      ]
-    }).compileComponents();
+        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting()
+    ]
+}).compileComponents();
     const f = TestBed.createComponent(DashboardComponent);
     f.detectChanges();
     const e: HTMLElement = f.nativeElement;
@@ -448,15 +452,17 @@ describe('DashboardComponent buttons by permission', () => {
 describe('DashboardComponent arrivals link by permission', () => {
   it('hides the Arrivals link from a member without APPOINTMENT_READ', async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule, FormsModule],
-      declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [
+    declarations: [DashboardComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule, FormsModule],
+    providers: [
         providePermissions('NURSE', { permissions: ['CLINICAL_READ', 'PATIENT_READ'] }),
         { provide: StaffAuth, useValue: { userName$: of('Dev Nurse') } },
         { provide: AlertCountService, useValue: { refresh: () => undefined } },
-        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } }
-      ]
-    }).compileComponents();
+        { provide: SettingsService, useValue: { clinic$: of(CLINIC) } },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting()
+    ]
+}).compileComponents();
     const f = TestBed.createComponent(DashboardComponent);
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('#arrivals-link')).toBeNull();

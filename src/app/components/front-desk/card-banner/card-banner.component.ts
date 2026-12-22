@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { CardWarning } from '../../../models/arrival.model';
 
 /** The state of the card flow, as the page sets it. Never carries a number. */
@@ -12,8 +12,10 @@ export type CardBannerState =
 
 /** One banner for every outcome of a card lookup (spec 11.5). Texts only: the page decides what each button does. */
 @Component({
-  selector: 'app-card-banner',
-  templateUrl: './card-banner.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-card-banner',
+    templateUrl: './card-banner.component.html',
+    standalone: false
 })
 export class CardBannerComponent {
   @Input() state!: CardBannerState;

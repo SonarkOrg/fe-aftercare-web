@@ -1,9 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { PageTitleService } from '../../shell/page-title.service';
 
 @Component({
-  selector: 'app-home',
-  templateUrl: './home.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-home',
+    templateUrl: './home.component.html',
+    standalone: false
 })
 export class HomeComponent {
   constructor(titles: PageTitleService) {

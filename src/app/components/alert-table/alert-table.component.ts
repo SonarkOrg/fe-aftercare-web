@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { AlertCountService } from '../../Services/AlertCount.service';
 import { AlertService } from '../../Services/Alert.service';
 import { Alert } from '../../models/alert.model';
@@ -10,8 +10,10 @@ import { initials } from '../../shared/link.util';
 import { alertStatusChip, severityChip } from '../../shared/status';
 
 @Component({
-  selector: 'app-alert-table',
-  templateUrl: './alert-table.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-alert-table',
+    templateUrl: './alert-table.component.html',
+    standalone: false
 })
 export class AlertTableComponent {
   @Input() alerts: Alert[] = [];

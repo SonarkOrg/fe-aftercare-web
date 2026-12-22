@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SettingsService } from '../../../Services/Settings.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { I18nService } from '../../../i18n/i18n.service';
@@ -19,8 +19,10 @@ export function providerChip(provider: string): ChipSpec {
 }
 
 @Component({
-  selector: 'app-notification-settings',
-  templateUrl: './notification-settings.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-notification-settings',
+    templateUrl: './notification-settings.component.html',
+    standalone: false
 })
 export class NotificationSettingsComponent implements OnInit {
   current: NotificationSettings | null = null;

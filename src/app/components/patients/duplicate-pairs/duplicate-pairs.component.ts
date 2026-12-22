@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { PatientDeskService } from '../../../Services/PatientDesk.service';
 import { fmtDate } from '../../../i18n/format';
@@ -12,10 +12,10 @@ import { DuplicateFlag } from '../../../models/arrival.model';
  * link on each file. Standalone and loaded on demand (the Patients page is part of the initial bundle).
  */
 @Component({
-  selector: 'app-duplicate-pairs',
-  standalone: true,
-  imports: [CommonModule, RouterModule, I18nModule],
-  templateUrl: './duplicate-pairs.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-duplicate-pairs',
+    imports: [CommonModule, RouterModule, I18nModule],
+    templateUrl: './duplicate-pairs.component.html'
 })
 export class DuplicatePairsComponent implements OnInit {
   flags: DuplicateFlag[] = [];

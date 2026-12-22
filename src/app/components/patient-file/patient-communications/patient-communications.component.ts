@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { CommunicationService } from '../../../Services/Communication.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { I18nService } from '../../../i18n/i18n.service';
@@ -16,11 +16,13 @@ const FREE_TEXT: FormField[] = ['natureDetail', 'recipientName', 'purpose', 'jus
 
 /** The art. 265 register of one patient (PRIV-A-25): what left the clinic, to whom, why. Append-only; CLINICAL_READ to see, CLINICAL_WRITE to record. */
 @Component({
-  selector: 'app-patient-communications',
-  templateUrl: './patient-communications.component.html',
-  // the French button label is longer than the title leaves room for at 390 px: wrap instead of overflowing the page
-  // purpose and justification are the point of the register: never cut them with an ellipsis
-  styles: ['.comm-head { flex-wrap: wrap; row-gap: 8px; } .comm-row { flex-wrap: wrap; } .comm-row .row__sub { white-space: normal; overflow-wrap: anywhere; } .comm-row .row__main { min-width: 0; flex: 1 1 220px; }']
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-communications',
+    templateUrl: './patient-communications.component.html',
+    // the French button label is longer than the title leaves room for at 390 px: wrap instead of overflowing the page
+    // purpose and justification are the point of the register: never cut them with an ellipsis
+    styles: ['.comm-head { flex-wrap: wrap; row-gap: 8px; } .comm-row { flex-wrap: wrap; } .comm-row .row__sub { white-space: normal; overflow-wrap: anywhere; } .comm-row .row__main { min-width: 0; flex: 1 1 220px; }'],
+    standalone: false
 })
 export class PatientCommunicationsComponent implements OnInit, OnDestroy {
   @Input() patientId = 0;

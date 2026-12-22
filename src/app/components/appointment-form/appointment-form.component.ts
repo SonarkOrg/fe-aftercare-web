@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { switchMap, tap } from 'rxjs';
 import { AppointmentService } from '../../Services/Appointment.service';
@@ -15,8 +15,10 @@ import { PatientListItem } from '../../models/patient.model';
 import { businessToday } from '../../shared/link.util';
 
 @Component({
-  selector: 'app-appointment-form',
-  templateUrl: './appointment-form.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-appointment-form',
+    templateUrl: './appointment-form.component.html',
+    standalone: false
 })
 export class AppointmentFormComponent implements OnInit, OnDestroy {
   editId: number | null = null;

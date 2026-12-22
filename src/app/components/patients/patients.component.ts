@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { Component, ComponentRef, Inject, OnDestroy, OnInit, ViewChild, ViewContainerRef } from '@angular/core';
+import { Component, ComponentRef, Inject, OnDestroy, OnInit, ViewChild, ViewContainerRef, DOCUMENT, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CareDataService } from '../../Services/CareData.service';
@@ -57,8 +56,10 @@ function mayBeCardText(text: string): boolean {
 }
 
 @Component({
-  selector: 'app-patients',
-  templateUrl: './patients.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patients',
+    templateUrl: './patients.component.html',
+    standalone: false
 })
 export class PatientsComponent implements OnInit, OnDestroy {
   rows: PatientRow[] = [];

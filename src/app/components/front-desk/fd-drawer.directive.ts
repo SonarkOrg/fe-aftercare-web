@@ -7,7 +7,10 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * (and stops there, so the page does not also clear its box), and Tab stays inside it. Whoever closes the drawer gives
  * the focus back to the box (the only other element of this module that is ever focused).
  */
-@Directive({ selector: '[fdDrawer]' })
+@Directive({
+    selector: '[fdDrawer]',
+    standalone: false
+})
 export class FdDrawerDirective implements AfterViewInit {
   @Output() fdClose = new EventEmitter<void>();
 

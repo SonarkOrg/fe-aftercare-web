@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -12,6 +12,7 @@ import { SettingsComponent } from './settings.component';
 import { PrivacyGatesComponent } from './privacy-gates/privacy-gates.component';
 import { StaffDirectoryComponent } from './staff-directory/staff-directory.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
@@ -29,10 +30,10 @@ describe('SettingsComponent', () => {
   beforeEach(async () => {
     alertRefresh = jasmine.createSpy('refresh');
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [SettingsComponent, StaffDirectoryComponent, AlertRulesComponent, PrivacyGatesComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('ADMIN'), { provide: AlertCountService, useValue: { refresh: alertRefresh } }]
-    }).compileComponents();
+    declarations: [SettingsComponent, StaffDirectoryComponent, AlertRulesComponent, PrivacyGatesComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('ADMIN'), { provide: AlertCountService, useValue: { refresh: alertRefresh } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(SettingsComponent);

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ReportService } from '../../Services/Report.service';
 import { ApiErrorsService } from '../../i18n/api-errors';
@@ -19,8 +19,10 @@ export const MAX_DAYS = 366;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 @Component({
-  selector: 'app-reports',
-  templateUrl: './reports.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-reports',
+    templateUrl: './reports.component.html',
+    standalone: false
 })
 export class ReportsComponent implements OnInit {
   readonly presets = PRESETS;

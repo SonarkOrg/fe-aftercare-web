@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../environments/environment';
 import { Patient } from '../../../models/patient.model';
@@ -9,6 +9,7 @@ import { JANE, contactPrefs, provideCollection, providePermissions } from '../..
 import { PatientEditComponent, PatientEditResult } from './patient-edit.component';
 import { throwError } from 'rxjs';
 import { SettingsService } from '../../../Services/Settings.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientEditComponent', () => {
   let fixture: ComponentFixture<PatientEditComponent>;
@@ -43,10 +44,10 @@ describe('PatientEditComponent', () => {
     saved = [];
     closed = 0;
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule],
-      declarations: [PatientEditComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('RECEPTION'), provideCollection(true, true)]
-    }).compileComponents();
+    declarations: [PatientEditComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule],
+    providers: [providePermissions('RECEPTION'), provideCollection(true, true), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     trigger = document.createElement('button');
     document.body.appendChild(trigger);
@@ -275,10 +276,10 @@ describe('PatientEditComponent', () => {
 describe('PatientEditComponent when the clinic collects neither gender nor address (PRIV-A-17)', () => {
   it('shows no gender or address field and never sends a value for them', async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule],
-      declarations: [PatientEditComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('RECEPTION'), provideCollection(false, false)]
-    }).compileComponents();
+    declarations: [PatientEditComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule],
+    providers: [providePermissions('RECEPTION'), provideCollection(false, false), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(PatientEditComponent);
     fixture.componentInstance.patient = { id: 5, firstName: 'Zzz-Test', lastName: 'Seul', email: null, phone: null, gender: null, address: null, dateOfBirth: null };
@@ -304,10 +305,10 @@ describe('PatientEditComponent when the clinic collects neither gender nor addre
 describe('PatientEditComponent when the clinic settings cannot be read (review fix)', () => {
   it('hides gender and address but sends back the stored values, so a save never erases them', async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule],
-      declarations: [PatientEditComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('RECEPTION'), { provide: SettingsService, useValue: { clinic$: throwError(() => new Error('down')) } }]
-    }).compileComponents();
+    declarations: [PatientEditComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule],
+    providers: [providePermissions('RECEPTION'), { provide: SettingsService, useValue: { clinic$: throwError(() => new Error('down')) } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(PatientEditComponent);
     const address = { city: 'Zzz-Ville', state: 'QC', zip: 'H0H 0H0' };

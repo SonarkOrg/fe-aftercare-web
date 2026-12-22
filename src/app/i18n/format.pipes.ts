@@ -4,7 +4,10 @@ import { EnumGroup, enumKey } from './enum-key';
 import { fmtDate, fmtDuration, fmtFileSize, fmtNum, fmtPct } from './format';
 import { I18nService } from './i18n.service';
 
-@Pipe({ name: 'tzDate' })
+@Pipe({
+    name: 'tzDate',
+    standalone: false
+})
 export class TzDatePipe implements PipeTransform {
   constructor(private i18n: I18nService) {}
   transform(value: string | Date | null | undefined, preset: DatePreset): string {
@@ -12,7 +15,10 @@ export class TzDatePipe implements PipeTransform {
   }
 }
 
-@Pipe({ name: 'num' })
+@Pipe({
+    name: 'num',
+    standalone: false
+})
 export class NumPipe implements PipeTransform {
   constructor(private i18n: I18nService) {}
   transform(value: number | string | null | undefined, digits = '1.0-2'): string {
@@ -20,7 +26,10 @@ export class NumPipe implements PipeTransform {
   }
 }
 
-@Pipe({ name: 'pct' })
+@Pipe({
+    name: 'pct',
+    standalone: false
+})
 export class PctPipe implements PipeTransform {
   constructor(private i18n: I18nService) {}
   transform(rate: number | null | undefined): string {
@@ -28,7 +37,10 @@ export class PctPipe implements PipeTransform {
   }
 }
 
-@Pipe({ name: 'fileSize' })
+@Pipe({
+    name: 'fileSize',
+    standalone: false
+})
 export class FileSizePipe implements PipeTransform {
   constructor(private i18n: I18nService) {}
   transform(bytes: number): string {
@@ -36,7 +48,10 @@ export class FileSizePipe implements PipeTransform {
   }
 }
 
-@Pipe({ name: 'duration' })
+@Pipe({
+    name: 'duration',
+    standalone: false
+})
 export class DurationPipe implements PipeTransform {
   transform(minutes: number | null | undefined): string {
     return fmtDuration(minutes);
@@ -44,7 +59,10 @@ export class DurationPipe implements PipeTransform {
 }
 
 /** `{{ a.status | enumLabel:'alertStatus' }}` -> the translated enum value. */
-@Pipe({ name: 'enumLabel' })
+@Pipe({
+    name: 'enumLabel',
+    standalone: false
+})
 export class EnumLabelPipe implements PipeTransform {
   constructor(private i18n: I18nService) {}
   transform(value: string | null | undefined, group: EnumGroup): string {

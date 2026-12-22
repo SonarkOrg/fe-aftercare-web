@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { RestrictionService } from '../../../Services/Restriction.service';
 import { StaffService } from '../../../Services/Staff.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
@@ -37,10 +37,12 @@ type FormField = 'target' | 'sections' | 'noticeReceivedOn' | 'noticeReference';
 
 /** « Restrictions d'accès » of one patient (PRIV-A-07, RESTRICTION_MANAGE): LRSSS art. 7 restrictions in force and removed ones. */
 @Component({
-  selector: 'app-patient-restrictions',
-  templateUrl: './patient-restrictions.component.html',
-  // the French button label and the section list are longer than the title leaves room for at 390 px: wrap, never cut
-  styles: ['.rest-head { flex-wrap: wrap; row-gap: 8px; } .rest-row { flex-wrap: wrap; } .rest-row .row__sub, .rest-row .row__name { white-space: normal; overflow-wrap: anywhere; } .rest-row .row__main { min-width: 0; flex: 1 1 220px; } .rest-sections { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; } .rest-sections legend { padding: 0; margin-bottom: 4px; } .rest-check { display: flex; align-items: center; gap: 10px; min-height: 44px; } .rest-check input { flex: none; }']
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-restrictions',
+    templateUrl: './patient-restrictions.component.html',
+    // the French button label and the section list are longer than the title leaves room for at 390 px: wrap, never cut
+    styles: ['.rest-head { flex-wrap: wrap; row-gap: 8px; } .rest-row { flex-wrap: wrap; } .rest-row .row__sub, .rest-row .row__name { white-space: normal; overflow-wrap: anywhere; } .rest-row .row__main { min-width: 0; flex: 1 1 220px; } .rest-sections { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; } .rest-sections legend { padding: 0; margin-bottom: 4px; } .rest-check { display: flex; align-items: center; gap: 10px; min-height: 44px; } .rest-check input { flex: none; }'],
+    standalone: false
 })
 export class PatientRestrictionsComponent implements OnInit, OnDestroy {
   @Input() patientId = 0;

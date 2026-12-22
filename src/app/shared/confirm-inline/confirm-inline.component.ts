@@ -1,12 +1,13 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../i18n/i18n.service';
 
 let nextId = 0;
 
 /** Tiny inline confirmation: "Remove X? [Remove] [Cancel]", with an optional required reason. */
 @Component({
-  selector: 'app-confirm-inline',
-  template: `<div class="confirm-inline" role="group" [attr.aria-label]="questionText">
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-confirm-inline',
+    template: `<div class="confirm-inline" role="group" [attr.aria-label]="questionText">
   <p class="confirm-inline__q">{{ questionText }}</p>
   <div class="form-group" *ngIf="requireReason">
     <label [attr.for]="uid">{{ reasonLabelText }}</label>
@@ -17,7 +18,8 @@ let nextId = 0;
     <button type="button" class="btn btn--danger btn--sm confirm-inline__ok" [disabled]="busy || (requireReason && reason.trim().length < minLength)" (click)="confirm()">{{ confirmLabelText }}</button>
     <button type="button" class="btn btn--secondary btn--sm confirm-inline__cancel" (click)="cancel()">{{ 'common.cancel' | t }}</button>
   </div>
-</div>`
+</div>`,
+    standalone: false
 })
 export class ConfirmInlineComponent implements AfterViewInit {
   /** Already-translated texts; each falls back to a generic "remove" confirmation. */

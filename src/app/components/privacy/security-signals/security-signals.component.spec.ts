@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../../environments/environment';
 import { SecuritySignal } from '../../../models/security-signal.model';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { SecuritySignalsComponent } from './security-signals.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('SecuritySignalsComponent (PRIV-A-05)', () => {
   const url = `${environment.apiUrl}/reports/security-signals`;
@@ -19,9 +20,10 @@ describe('SecuritySignalsComponent (PRIV-A-05)', () => {
 
   async function setup(lang: 'en' | 'fr' = 'en') {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(lang), HttpClientTestingModule],
-      declarations: [SecuritySignalsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [SecuritySignalsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(lang)],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(SecuritySignalsComponent);
     el = fixture.nativeElement;

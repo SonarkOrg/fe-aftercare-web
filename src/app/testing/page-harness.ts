@@ -1,4 +1,4 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +14,7 @@ import { SendLinkComponent } from '../shared/send-link/send-link.component';
 import { SharedModule } from '../shared/shared.module';
 import * as F from './fixtures';
 import { I18nTestingModule } from './i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 /** Fixtures and a URL-routing HTTP responder shared by the pseudo-locale and the French page specs. */
 export const INTAKE_RESPONSE: FhirQuestionnaireResponse = {
@@ -104,11 +105,11 @@ export class PageHarness {
 
   create<T>(lang: 'fr' | 'en' | 'pseudo', type: Type<T>, declarations: Type<unknown>[] = [], standalone = false, route: Record<string, string> = {}, role: 'ADMIN' | 'NURSE' | 'PHYSICIAN' | 'RECEPTION' = 'ADMIN'): ComponentFixture<T> {
     TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(lang), HttpClientTestingModule, RouterTestingModule, FormsModule, SharedModule, MenusModule, MessagingModule, SendLinkComponent, ActorSelectComponent, ...(standalone ? [type] : [])],
-      declarations: [...(standalone ? [] : [type]), ...declarations],
-      providers: [F.providePermissions(role), { provide: StaffAuth, useValue: AUTH_STUB },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(route), queryParamMap: convertToParamMap({}) }, paramMap: of(convertToParamMap(route)), queryParamMap: of(convertToParamMap({})) } }]
-    });
+    declarations: [...(standalone ? [] : [type]), ...declarations],
+    imports: [I18nTestingModule.forLang(lang), RouterTestingModule, FormsModule, SharedModule, MenusModule, MessagingModule, SendLinkComponent, ActorSelectComponent, ...(standalone ? [type] : [])],
+    providers: [F.providePermissions(role), { provide: StaffAuth, useValue: AUTH_STUB },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(route), queryParamMap: convertToParamMap({}) }, paramMap: of(convertToParamMap(route)), queryParamMap: of(convertToParamMap({})) } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     this.http = TestBed.inject(HttpTestingController);
     return TestBed.createComponent(type);
   }

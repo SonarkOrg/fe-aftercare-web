@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -43,7 +43,7 @@ describe('PatientQuestionnaireComponent', () => {
       imports: [FormsModule],
       declarations: [PatientQuestionnaireComponent, PatientMessagesComponent, QuestionnaireFormComponent],
       providers: [
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         // the REAL interceptor, with a staff-auth that throws: any /public call that wrongly reached it would fail the request
         { provide: StaffAuth, useValue: { getAccessToken: staffToken } },

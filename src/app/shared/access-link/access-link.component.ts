@@ -1,11 +1,13 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { AccessLinkService } from '../../Services/AccessLink.service';
 import { I18nService } from '../../i18n/i18n.service';
 import { buildPatientLink } from '../link.util';
 
 @Component({
-  selector: 'app-access-link',
-  templateUrl: './access-link.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-access-link',
+    templateUrl: './access-link.component.html',
+    standalone: false
 })
 export class AccessLinkComponent {
   @Input() code = '';

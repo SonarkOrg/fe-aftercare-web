@@ -1,7 +1,7 @@
 import { Title } from '@angular/platform-browser';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { BehaviorSubject, of } from 'rxjs';
@@ -12,8 +12,9 @@ import { StaffAuth } from '../../auth/staff-auth';
 import { me } from '../../testing/fixtures';
 import { NotStaffComponent } from './not-staff.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
-@Component({ selector: 'app-fake-dev-ui', standalone: true, template: '<select id="dev-role"></select>' })
+@Component({ changeDetection: ChangeDetectionStrategy.Eager, selector: 'app-fake-dev-ui', standalone: true, template: '<select id="dev-role"></select>' })
 class FakeDevUi {}
 
 describe('NotStaffComponent', () => {
@@ -26,9 +27,9 @@ describe('NotStaffComponent', () => {
   function setup(extra: object[] = []) {
     auth = { subject$: new BehaviorSubject<string | null>('dev|unlinked'), logout: jasmine.createSpy('logout'), getAccessToken: jasmine.createSpy('getAccessToken').and.returnValue(of('t')) };
     TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), NotStaffComponent, HttpClientTestingModule, RouterTestingModule],
-      providers: [{ provide: StaffAuth, useValue: auth }, ...extra]
-    });
+    imports: [I18nTestingModule.forLang(), NotStaffComponent, RouterTestingModule],
+    providers: [{ provide: StaffAuth, useValue: auth }, ...extra, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);

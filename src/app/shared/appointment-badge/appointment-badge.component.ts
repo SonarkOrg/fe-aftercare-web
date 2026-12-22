@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { AppointmentStatus } from '../../models/appointment.model';
 import type { CardNote } from '../../models/arrival.model';
 import { appointmentChip, arrivalChip, cardNoteChip, ChipSpec, GLYPH } from '../status';
@@ -8,8 +8,10 @@ const NO_QUESTIONNAIRE: ChipSpec = { tone: 'neutral', glyph: GLYPH.neutral, labe
 const WALK_IN: ChipSpec = { tone: 'neutral', glyph: GLYPH.neutral, label: { key: 'appts.walkInTag' } };
 
 @Component({
-  selector: 'app-appointment-badge',
-  template: `<app-status-chip [spec]="chip" [size]="size"></app-status-chip><app-status-chip *ngIf="arrival as c" class="arrival-chip" [spec]="c" [size]="size"></app-status-chip><app-status-chip *ngIf="walkIn" class="walk-in-chip" [spec]="walkInChip" [size]="size"></app-status-chip><app-status-chip *ngIf="cardNote as c" class="card-note-chip" [spec]="c" [size]="size"></app-status-chip>`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-appointment-badge',
+    template: `<app-status-chip [spec]="chip" [size]="size"></app-status-chip><app-status-chip *ngIf="arrival as c" class="arrival-chip" [spec]="c" [size]="size"></app-status-chip><app-status-chip *ngIf="walkIn" class="walk-in-chip" [spec]="walkInChip" [size]="size"></app-status-chip><app-status-chip *ngIf="cardNote as c" class="card-note-chip" [spec]="c" [size]="size"></app-status-chip>`,
+    standalone: false
 })
 export class AppointmentBadgeComponent {
   @Input() appointment!: {

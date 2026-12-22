@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, forkJoin } from 'rxjs';
 import { AppointmentService } from '../../Services/Appointment.service';
@@ -23,8 +23,10 @@ interface DayGroup {
 }
 
 @Component({
-  selector: 'app-appointments',
-  templateUrl: './appointments.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-appointments',
+    templateUrl: './appointments.component.html',
+    standalone: false
 })
 export class AppointmentsComponent implements OnInit, OnDestroy {
   private loadSub?: Subscription;

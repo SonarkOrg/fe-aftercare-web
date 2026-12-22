@@ -1,6 +1,6 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
@@ -9,8 +9,13 @@ import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { Permissions } from '../../../auth/permissions.service';
 import { PatientContactsComponent } from './patient-contacts.component';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
-@Component({ selector: 'app-patient-notifications', template: '' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-notifications', template: '',
+    standalone: false
+})
 class StubNotificationsComponent {
   @Input() patientId = 0;
 }
@@ -29,10 +34,10 @@ describe('PatientContactsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('NURSE')],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientContactsComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PatientContactsComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientContactsComponent);
     component = fixture.componentInstance;

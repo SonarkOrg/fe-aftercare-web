@@ -1,6 +1,6 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -8,6 +8,7 @@ import { QuestionnaireFormComponent } from '../../fhir/questionnaire-form/questi
 import { FULL_Q } from '../../testing/fixtures';
 import { QuestionnaireDetailComponent } from './questionnaire-detail.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('QuestionnaireDetailComponent', () => {
   let fixture: ComponentFixture<QuestionnaireDetailComponent>;
@@ -17,10 +18,10 @@ describe('QuestionnaireDetailComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule],
-      declarations: [QuestionnaireDetailComponent, QuestionnaireFormComponent, ...SHARED_DECLARATIONS],
-      providers: [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }) } } }]
-    }).compileComponents();
+    declarations: [QuestionnaireDetailComponent, QuestionnaireFormComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule],
+    providers: [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '2' }) } } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(QuestionnaireDetailComponent);
     el = fixture.nativeElement;

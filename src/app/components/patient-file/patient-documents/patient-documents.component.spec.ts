@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
@@ -9,6 +9,7 @@ import { testT } from '../../../testing/i18n-testing.module';
 import { BAD_TYPE, PatientDocumentsComponent } from './patient-documents.component';
 import { providePermissions } from '../../../testing/fixtures';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientDocumentsComponent', () => {
   let fixture: ComponentFixture<PatientDocumentsComponent>;
@@ -24,10 +25,10 @@ describe('PatientDocumentsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('NURSE')],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientDocumentsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PatientDocumentsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientDocumentsComponent);
     component = fixture.componentInstance;

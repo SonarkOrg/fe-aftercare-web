@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, catchError, finalize, forkJoin, map, of } from 'rxjs';
 import { Permissions } from '../../../auth/permissions.service';
@@ -57,9 +57,11 @@ function byTime(a: ArrivalRow, b: ArrivalRow): number {
 }
 
 @Component({
-  selector: 'app-arrivals',
-  templateUrl: './arrivals.component.html',
-  providers: [DeskCardBus]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-arrivals',
+    templateUrl: './arrivals.component.html',
+    providers: [DeskCardBus],
+    standalone: false
 })
 export class ArrivalsComponent implements OnInit, OnDestroy {
   @ViewChild(ArrivalBoxComponent) box?: ArrivalBoxComponent;

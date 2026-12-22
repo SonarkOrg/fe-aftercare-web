@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FollowUpService } from '../../Services/FollowUp.service';
 import { FollowUpWithCode, Specialty } from '../../models/follow-up.model';
 import { ApiErrorsService } from '../../i18n/api-errors';
@@ -7,8 +7,10 @@ import { apiErrorOf } from '../../models/api-error.model';
 import { businessToday } from '../../shared/link.util';
 
 @Component({
-  selector: 'app-follow-up-form',
-  templateUrl: './follow-up-form.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-follow-up-form',
+    templateUrl: './follow-up-form.component.html',
+    standalone: false
 })
 export class FollowUpFormComponent {
   @Input() patientId!: number;

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Router } from '@angular/router';
@@ -10,6 +10,7 @@ import { me, providePermissions, staffMember } from '../../../testing/fixtures';
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { StaffDirectoryComponent } from './staff-directory.component';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('StaffDirectoryComponent (access roles)', () => {
   const api = environment.apiUrl;
@@ -25,10 +26,10 @@ describe('StaffDirectoryComponent (access roles)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [StaffDirectoryComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('ADMIN')]
-    }).compileComponents();
+    declarations: [StaffDirectoryComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('ADMIN'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StaffDirectoryComponent);
     el = fixture.nativeElement;

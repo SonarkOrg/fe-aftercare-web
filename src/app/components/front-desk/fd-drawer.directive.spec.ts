@@ -1,8 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FdDrawerDirective } from './fd-drawer.directive';
 
-@Component({ template: '<div fdDrawer (fdClose)="closed = closed + 1"><input id="a" data-fd-first><button id="b">b</button></div>' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: '<div fdDrawer (fdClose)="closed = closed + 1"><input id="a" data-fd-first><button id="b">b</button></div>',
+    standalone: false
+})
 class HostComponent { closed = 0; }
 
 describe('FdDrawerDirective', () => {

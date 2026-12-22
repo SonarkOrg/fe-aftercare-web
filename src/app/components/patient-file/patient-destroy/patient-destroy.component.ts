@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, ElementRef, EventEmitter, HostListener, Inject, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Inject, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { PatientDestructionService } from '../../../Services/PatientDestruction.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
@@ -18,6 +18,8 @@ type Step = 'preview' | 'confirm' | 'done';
  * Exactly one POST is sent; the page navigates away only after the answer, because the file no longer exists.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
   selector: 'app-patient-destroy',
   templateUrl: './patient-destroy.component.html'
 })

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
@@ -9,6 +9,7 @@ import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { me, providePermissions } from '../../../testing/fixtures';
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { CommunicationsRegisterComponent } from './communications-register.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('CommunicationsRegisterComponent (PRIV-A-25)', () => {
   const api = environment.apiUrl;
@@ -29,10 +30,10 @@ describe('CommunicationsRegisterComponent (PRIV-A-25)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [CommunicationsRegisterComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('ADMIN')]
-    }).compileComponents();
+    declarations: [CommunicationsRegisterComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('ADMIN'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CommunicationsRegisterComponent);
     el = fixture.nativeElement;
@@ -97,10 +98,10 @@ describe('CommunicationsRegisterComponent (PRIV-A-25)', () => {
     const perms = me('NURSE').permissions.filter(p => p !== 'CLINICAL_READ' && p !== 'CLINICAL_WRITE');
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [CommunicationsRegisterComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE', { permissions: [...perms, 'AUDIT_READ'] })]
-    }).compileComponents();
+    declarations: [CommunicationsRegisterComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE', { permissions: [...perms, 'AUDIT_READ'] }), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CommunicationsRegisterComponent);
     el = fixture.nativeElement;

@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
 import { FormsModule } from '@angular/forms';
@@ -21,8 +21,13 @@ import { LanguageSwitchComponent } from '../i18n/language-switch/language-switch
 import { PageTitleService } from './page-title.service';
 import { ShellComponent } from './shell.component';
 import { I18nTestingModule } from '../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
-@Component({ template: '<p>page</p>' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: '<p>page</p>',
+    standalone: false
+})
 class DummyComponent {}
 
 describe('ShellComponent', () => {
@@ -45,19 +50,21 @@ describe('ShellComponent', () => {
     msgStop = jasmine.createSpy('stop');
     auth = { userName$: of('Dev Nurse'), logout: jasmine.createSpy('logout') };
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule.withRoutes([
-        { path: 'a', component: DummyComponent, data: { title: 'page.alerts' } },
-        { path: 'b', component: DummyComponent, data: { title: 'page.reports' } },
-        { path: 'settings', component: DummyComponent, data: { title: 'page.settings' } }
-      ]), FormsModule],
-      declarations: [ShellComponent, IconComponent, RoleBadgeComponent, LanguageSwitchComponent, DummyComponent],
-      providers: [
+    declarations: [ShellComponent, IconComponent, RoleBadgeComponent, LanguageSwitchComponent, DummyComponent],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule.withRoutes([
+            { path: 'a', component: DummyComponent, data: { title: 'page.alerts' } },
+            { path: 'b', component: DummyComponent, data: { title: 'page.reports' } },
+            { path: 'settings', component: DummyComponent, data: { title: 'page.settings' } }
+        ]), FormsModule],
+    providers: [
         providePermissions('ADMIN'),
         { provide: StaffAuth, useValue: auth },
         { provide: AlertCountService, useValue: { openCount$: count$, refresh } },
-        { provide: MessageCountService, useValue: { unread$, refresh: msgRefresh, start: msgStart, stop: msgStop } }
-      ]
-    }).compileComponents();
+        { provide: MessageCountService, useValue: { unread$, refresh: msgRefresh, start: msgStart, stop: msgStop } },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting()
+    ]
+}).compileComponents();
     fixture = TestBed.createComponent(ShellComponent);
     el = fixture.nativeElement;
     fixture.detectChanges();
@@ -252,10 +259,10 @@ describe('ShellComponent by access role', () => {
 
   function setup(role: AccessRole, extra: object[] = []) {
     TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [ShellComponent, IconComponent, RoleBadgeComponent, LanguageSwitchComponent],
-      providers: [providePermissions(role), { provide: StaffAuth, useValue: { userName$: of(null), logout: jasmine.createSpy('logout') } }, ...extra]
-    });
+    declarations: [ShellComponent, IconComponent, RoleBadgeComponent, LanguageSwitchComponent],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions(role), { provide: StaffAuth, useValue: { userName$: of(null), logout: jasmine.createSpy('logout') } }, ...extra, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ShellComponent);
     el = fixture.nativeElement;
@@ -387,10 +394,10 @@ describe('ShellComponent logout', () => {
   it('forgets the member before logging out', () => {
     const logout = jasmine.createSpy('logout');
     TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [ShellComponent, IconComponent, RoleBadgeComponent, LanguageSwitchComponent],
-      providers: [providePermissions('ADMIN'), { provide: StaffAuth, useValue: { userName$: of(null), logout } }]
-    });
+    declarations: [ShellComponent, IconComponent, RoleBadgeComponent, LanguageSwitchComponent],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('ADMIN'), { provide: StaffAuth, useValue: { userName$: of(null), logout } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();

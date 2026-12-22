@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../../environments/environment';
 import { AuditEvent } from '../../../models/audit.model';
 import { ActorSelectComponent } from '../../../shared/actor-select/actor-select.component';
 import { staffMember } from '../../../testing/fixtures';
 import { PatientAuditComponent } from './patient-audit.component';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientAuditComponent', () => {
   let fixture: ComponentFixture<PatientAuditComponent>;
@@ -31,7 +32,7 @@ describe('PatientAuditComponent', () => {
   };
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [I18nTestingModule.forLang(), HttpClientTestingModule, ActorSelectComponent], declarations: [PatientAuditComponent] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [PatientAuditComponent], imports: [I18nTestingModule.forLang(), ActorSelectComponent], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientAuditComponent);
     fixture.componentInstance.patientId = 5;

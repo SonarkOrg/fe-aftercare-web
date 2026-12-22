@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SecuritySignalsService } from '../../../Services/SecuritySignals.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { fmtDate } from '../../../i18n/format';
@@ -9,8 +9,10 @@ import { ChipSpec, GLYPH } from '../../../shared/status';
 
 /** PRIV-A-05: the daily security signals (many files opened, many health-number reveals, a limit reached) for the privacy reader. */
 @Component({
-  selector: 'app-security-signals',
-  templateUrl: './security-signals.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-security-signals',
+    templateUrl: './security-signals.component.html',
+    standalone: false
 })
 export class SecuritySignalsComponent implements OnInit {
   signals: SecuritySignal[] = [];

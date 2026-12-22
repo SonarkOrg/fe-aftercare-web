@@ -1,10 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { I18nTestingModule } from '../testing/i18n-testing.module';
 
 @Component({
-  template: `<p id="a">{{ 'common.cancel' | t }}</p><p id="b">{{ msg | t }}</p><p id="c">{{ 'dashboard.seg.received' | t:{ count: 3 } }}</p>
-    <p id="d">{{ 'alerts.shown' | t:{ count: 1 } }}</p><p id="e">{{ 'alerts.shown' | t:{ count: 2 } }}</p><p id="f">{{ 'RETIRED' | enumLabel:'questionnaireStatus' }}</p>`
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `<p id="a">{{ 'common.cancel' | t }}</p><p id="b">{{ msg | t }}</p><p id="c">{{ 'dashboard.seg.received' | t:{ count: 3 } }}</p>
+    <p id="d">{{ 'alerts.shown' | t:{ count: 1 } }}</p><p id="e">{{ 'alerts.shown' | t:{ count: 2 } }}</p><p id="f">{{ 'RETIRED' | enumLabel:'questionnaireStatus' }}</p>`,
+    standalone: false
 })
 class HostComponent {
   msg = { key: 'status.reason.highOpen' as const, params: { count: 2 } };

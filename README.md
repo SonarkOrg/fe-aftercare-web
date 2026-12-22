@@ -1,6 +1,6 @@
 # FeAftercareWeb
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.1.2.
+This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.1.2 and moved to Angular 22.3 (PRIV-A-47b, 2026-12-22). Angular 22 needs Node ^22.22.3.
 
 ## Development server
 
@@ -55,10 +55,10 @@ To get more help on the Angular CLI use `ng help` or go check out the [Angular C
 
 ## Build, CI and dependency audit
 
-- **CI** (`.github/workflows/ci.yml`, PRIV-A-47). Job `build-test` on Node 20: `npm ci`, production build, `npm run i18n:check`, `npm run test:scripts`, Karma headless. The build step prints the `Initial total` line and fails if Angular reports an exceeded bundle budget (the 650 kB budget in `angular.json` is warning-only, so the exit code alone would hide it). Job `dependency-audit` runs `npm run audit:gate`. The workflow has never run on GitHub from here; every command in it was run locally. `check:csp` and `check:data` are not in it because those scripts do not exist yet (PRIV-A-18, PRIV-A-28); the workflow comment says where they go.
+- **CI** (`.github/workflows/ci.yml`, PRIV-A-47). Job `build-test` on Node 22: `npm ci`, production build, `npm run i18n:check`, `npm run test:scripts`, Karma headless. The build step prints the `Initial total` line and fails if Angular reports an exceeded bundle budget (the 650 kB budget in `angular.json` is warning-only, so the exit code alone would hide it). Job `dependency-audit` runs `npm run audit:gate`. The workflow has never run on GitHub from here; every command in it was run locally. `check:csp` and `check:data` are not in it because those scripts do not exist yet (PRIV-A-18, PRIV-A-28); the workflow comment says where they go.
 - **Headless Karma.** `CHROME_BIN=/path/to/chrome npx ng test --watch=false --karma-config=karma.ci.conf.js` (`ChromeHeadless` with `--no-sandbox`).
 - **Audit gate.** `npm run audit:gate` runs `npm audit --omit=dev --json` and fails on every High or Critical advisory that has no active row in `docs/security/dependency-waivers.md`, on an expired waiver, and on a stale one (advisory no longer reported). Waivers last at most 30 days. The gate exits 2 when `npm audit` itself fails (for example no network), so an outage never looks like a clean scan. `npm run test:scripts` tests the gate and the workflow shape with fixtures and needs no network.
-- **Open debt.** Angular 17 is past its end of life (2025-05-15), and all current High advisories are waived until 2026-12-31 as a stopgap. The fix is a framework upgrade: `aftercare-api/docs/tickets/PRIV-A-47b-angular-supported-line.md`. Fix SLA (proposal, the owner confirms): Critical 7 days, High 30 days from publication.
+- **Framework line.** Angular 22.3 (zone.js change detection, NgModules, Karma; `ChangeDetectionStrategy.Eager` is explicit on every component and `provideHttpClient(withXhr(), ...)` keeps the XHR backend, both because Angular 22 changes those defaults). `npm audit --omit=dev` reports 0 vulnerabilities and `docs/security/dependency-waivers.md` holds no rows (PRIV-A-47b). Fix SLA (proposal, the owner confirms): Critical 7 days, High 30 days from publication.
 
 ## Languages (fr-CA default, en-CA on request)
 

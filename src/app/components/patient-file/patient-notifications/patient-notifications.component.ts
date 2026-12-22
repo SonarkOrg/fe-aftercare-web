@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription, take } from 'rxjs';
 import { NotificationService } from '../../../Services/Notification.service';
 import { SettingsService } from '../../../Services/Settings.service';
@@ -35,8 +35,10 @@ const LANG_LABEL: Record<Language, string> = { FR: 'Français', EN: 'English' };
 
 /** Contact preferences, consent and the recent messages of one patient (Contacts tab). */
 @Component({
-  selector: 'app-patient-notifications',
-  templateUrl: './patient-notifications.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-notifications',
+    templateUrl: './patient-notifications.component.html',
+    standalone: false
 })
 export class PatientNotificationsComponent implements OnInit, OnDestroy {
   @Input() patientId = 0;

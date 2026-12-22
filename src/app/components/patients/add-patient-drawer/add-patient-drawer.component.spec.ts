@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../../environments/environment';
 import { addDays, businessToday } from '../../../shared/link.util';
 import { deskPatient, patientMatch, provideCollection, providePermissions } from '../../../testing/fixtures';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { AddPatientDrawerComponent } from './add-patient-drawer.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AddPatientDrawerComponent', () => {
   let fixture: ComponentFixture<AddPatientDrawerComponent>;
@@ -21,9 +22,9 @@ describe('AddPatientDrawerComponent', () => {
     closed = 0;
     used = [];
     await TestBed.configureTestingModule({
-      providers: [providePermissions('RECEPTION'), provideCollection(true, true)],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, AddPatientDrawerComponent]
-    }).compileComponents();
+    imports: [I18nTestingModule.forLang(), AddPatientDrawerComponent],
+    providers: [providePermissions('RECEPTION'), provideCollection(true, true), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AddPatientDrawerComponent);
     component = fixture.componentInstance;
@@ -284,9 +285,9 @@ describe('AddPatientDrawerComponent when the clinic collects neither gender nor 
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('RECEPTION'), provideCollection(false, false)],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, AddPatientDrawerComponent]
-    }).compileComponents();
+    imports: [I18nTestingModule.forLang(), AddPatientDrawerComponent],
+    providers: [providePermissions('RECEPTION'), provideCollection(false, false), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AddPatientDrawerComponent);
     el = fixture.nativeElement;
@@ -327,9 +328,9 @@ describe('AddPatientDrawerComponent when the clinic collects neither gender nor 
 describe('AddPatientDrawerComponent when the clinic collects only the address', () => {
   it('shows the three address fields but no gender', async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('RECEPTION'), provideCollection(false, true)],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, AddPatientDrawerComponent]
-    }).compileComponents();
+    imports: [I18nTestingModule.forLang(), AddPatientDrawerComponent],
+    providers: [providePermissions('RECEPTION'), provideCollection(false, true), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const f = TestBed.createComponent(AddPatientDrawerComponent);
     f.detectChanges();
     await f.whenStable();

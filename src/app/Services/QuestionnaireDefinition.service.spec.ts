@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
 import { QuestionnaireDefinitionService } from './QuestionnaireDefinition.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('QuestionnaireDefinitionService', () => {
   let service: QuestionnaireDefinitionService;
@@ -9,7 +10,7 @@ describe('QuestionnaireDefinitionService', () => {
   const api = `${environment.apiUrl}/questionnaires`;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     service = TestBed.inject(QuestionnaireDefinitionService);
     http = TestBed.inject(HttpTestingController);
   });

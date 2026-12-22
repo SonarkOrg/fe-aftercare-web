@@ -1,6 +1,6 @@
 import { SimpleChange } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -10,6 +10,7 @@ import { AccessRole } from '../../models/me.model';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { MessageThreadComponent } from './message-thread.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('MessageThreadComponent', () => {
   let fixture: ComponentFixture<MessageThreadComponent>;
@@ -23,10 +24,10 @@ describe('MessageThreadComponent', () => {
   beforeEach(async () => {
     refresh = jasmine.createSpy('refresh');
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [MessageThreadComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), { provide: MessageCountService, useValue: { refresh } }]
-    }).compileComponents();
+    declarations: [MessageThreadComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), { provide: MessageCountService, useValue: { refresh } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(MessageThreadComponent);
     component = fixture.componentInstance;
@@ -421,10 +422,10 @@ describe('MessageThreadComponent by permission', () => {
 
   async function mount(role: AccessRole) {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [MessageThreadComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role), { provide: MessageCountService, useValue: { refresh: () => undefined } }]
-    }).compileComponents();
+    declarations: [MessageThreadComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions(role), { provide: MessageCountService, useValue: { refresh: () => undefined } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(MessageThreadComponent);
     const c = fixture.componentInstance;

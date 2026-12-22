@@ -1,7 +1,7 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -13,6 +13,7 @@ import { AccessLinkComponent } from '../../shared/access-link/access-link.compon
 import { JANE, JANE_ROW, appointment, appointmentDetail, patientPage } from '../../testing/fixtures';
 import { AppointmentFormComponent } from './appointment-form.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AppointmentFormComponent', () => {
   let fixture: ComponentFixture<AppointmentFormComponent>;
@@ -24,13 +25,13 @@ describe('AppointmentFormComponent', () => {
 
   function setup(params: Record<string, string>, query: Record<string, string>) {
     TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent],
-      declarations: [AppointmentFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [{
-        provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap(query) } }
-      }]
-    });
+    declarations: [AppointmentFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule, SendLinkComponent],
+    providers: [{
+            provide: ActivatedRoute,
+            useValue: { snapshot: { paramMap: convertToParamMap(params), queryParamMap: convertToParamMap(query) } }
+        }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AppointmentFormComponent);
     component = fixture.componentInstance;

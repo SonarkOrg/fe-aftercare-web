@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 export type IconName = 'dashboard' | 'users' | 'calendar' | 'bell' | 'file' | 'search' | 'logout' | 'menu' | 'close'
   | 'chevron-left' | 'chevron-right' | 'plus' | 'phone' | 'copy' | 'check' | 'link' | 'thermometer' | 'activity'
@@ -7,8 +7,9 @@ export type IconName = 'dashboard' | 'users' | 'calendar' | 'bell' | 'file' | 's
   | 'settings' | 'message' | 'send' | 'upload' | 'download' | 'eye' | 'eye-off' | 'edit' | 'shield' | 'lock' | 'pill' | 'bar-chart' | 'undo' | 'id-card' | 'user-plus';
 
 @Component({
-  selector: 'app-icon',
-  template: `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" stroke="currentColor" fill="none"
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-icon',
+    template: `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" stroke="currentColor" fill="none"
     stroke-linecap="round" stroke-linejoin="round" [attr.width]="size" [attr.height]="size" [attr.stroke-width]="stroke" [ngSwitch]="name">
     <ng-container *ngSwitchCase="'dashboard'"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></ng-container>
     <ng-container *ngSwitchCase="'users'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></ng-container>
@@ -57,7 +58,8 @@ export type IconName = 'dashboard' | 'users' | 'calendar' | 'bell' | 'file' | 's
     <ng-container *ngSwitchCase="'id-card'"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.5 16c.6-1.6 1.9-2.5 3.5-2.5s2.9.9 3.5 2.5"/><path d="M15 10h3"/><path d="M15 14h3"/></ng-container>
     <ng-container *ngSwitchCase="'user-plus'"><circle cx="10" cy="8" r="4"/><path d="M2.5 20c.8-3.6 3.6-5.5 7.5-5.5 1.3 0 2.5.2 3.5.6"/><path d="M19 8v6"/><path d="M16 11h6"/></ng-container>
     <ng-container *ngSwitchCase="'undo'"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6.7 3L3 13"/></ng-container>
-  </svg>`
+  </svg>`,
+    standalone: false
 })
 export class IconComponent {
   @Input() name: IconName = 'dashboard';

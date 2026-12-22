@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { TimelineService } from '../../../Services/Timeline.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { timelineSummary } from '../../../i18n/content';
@@ -19,8 +19,10 @@ export const TIMELINE_FILTERS: { label: TKey; category: TimelineCategory | null 
 ];
 
 @Component({
-  selector: 'app-patient-timeline',
-  templateUrl: './patient-timeline.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-timeline',
+    templateUrl: './patient-timeline.component.html',
+    standalone: false
 })
 export class PatientTimelineComponent implements OnInit {
   @Input() patientId = 0;

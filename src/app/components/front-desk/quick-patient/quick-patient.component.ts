@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PatientDeskService } from '../../../Services/PatientDesk.service';
 import { Permissions } from '../../../auth/permissions.service';
@@ -24,8 +24,10 @@ export const SIBLING_WINDOW_MS = 10 * 60 * 1000;
  * « Plus ». The card number reaches this component only as `cardNam` (read by the page) and goes only into the request body.
  */
 @Component({
-  selector: 'app-quick-patient',
-  templateUrl: './quick-patient.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-quick-patient',
+    templateUrl: './quick-patient.component.html',
+    standalone: false
 })
 export class QuickPatientComponent implements OnInit, OnChanges {
   @Input() prefill: QuickPrefill = { firstName: '', lastName: '', dateOfBirth: '', phone: '' };

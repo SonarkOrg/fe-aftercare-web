@@ -1,8 +1,9 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
 import { MessageCountService } from './MessageCount.service';
 import { providePermissions } from '../testing/fixtures';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('MessageCountService', () => {
   let http: HttpTestingController;
@@ -10,7 +11,7 @@ describe('MessageCountService', () => {
   const url = `${environment.apiUrl}/messages/unread-count`;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [providePermissions('NURSE')], imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     svc = TestBed.inject(MessageCountService);
   });
@@ -63,7 +64,7 @@ describe('MessageCountService', () => {
   describe('without CLINICAL_READ (reception)', () => {
     beforeEach(() => {
       TestBed.resetTestingModule();
-      TestBed.configureTestingModule({ providers: [providePermissions('RECEPTION')], imports: [HttpClientTestingModule] });
+      TestBed.configureTestingModule({ imports: [], providers: [providePermissions('RECEPTION'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
       http = TestBed.inject(HttpTestingController);
       svc = TestBed.inject(MessageCountService);
     });

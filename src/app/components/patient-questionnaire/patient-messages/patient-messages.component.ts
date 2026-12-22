@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription, interval } from 'rxjs';
 import { PublicMessageService } from '../../../Services/PublicMessage.service';
 import { PublicMessage } from '../../../models/message.model';
@@ -10,8 +10,10 @@ export const BODY_MAX = 2000;
 
 /** The patient's side of the secure messages: plain text, French by default, no staff identifiers. */
 @Component({
-  selector: 'app-patient-messages',
-  templateUrl: './patient-messages.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-messages',
+    templateUrl: './patient-messages.component.html',
+    standalone: false
 })
 export class PatientMessagesComponent implements OnInit, OnChanges, OnDestroy {
   @Input() code = '';

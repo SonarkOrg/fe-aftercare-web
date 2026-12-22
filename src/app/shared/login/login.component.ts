@@ -1,10 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { StaffAuth } from '../../auth/staff-auth';
 import { PageTitleService } from '../../shell/page-title.service';
 
 @Component({
-  selector: 'app-login',
-  templateUrl: './login.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-login',
+    templateUrl: './login.component.html',
+    standalone: false
 })
 export class LoginComponent {
 

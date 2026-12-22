@@ -1,7 +1,7 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -14,6 +14,7 @@ import { addDays, businessToday } from '../../shared/link.util';
 import { SendLinkComponent } from '../../shared/send-link/send-link.component';
 import { AppointmentDetailComponent } from './appointment-detail.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AppointmentDetailComponent', () => {
   let fixture: ComponentFixture<AppointmentDetailComponent>;
@@ -37,10 +38,10 @@ describe('AppointmentDetailComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule, SendLinkComponent],
-      declarations: [AppointmentDetailComponent, QuestionnaireFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '4' }) } } }]
-    }).compileComponents();
+    declarations: [AppointmentDetailComponent, QuestionnaireFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule, SendLinkComponent],
+    providers: [providePermissions('NURSE'), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '4' }) } } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AppointmentDetailComponent);
     el = fixture.nativeElement;
@@ -222,10 +223,10 @@ describe('AppointmentDetailComponent by access role', () => {
 
   async function mount(role: AccessRole, detail: AppointmentDetail, over: Parameters<typeof providePermissions>[1] = {}) {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule, SendLinkComponent],
-      declarations: [AppointmentDetailComponent, QuestionnaireFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role, over), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '4' }) } } }]
-    }).compileComponents();
+    declarations: [AppointmentDetailComponent, QuestionnaireFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule, SendLinkComponent],
+    providers: [providePermissions(role, over), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '4' }) } } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AppointmentDetailComponent);
     el = fixture.nativeElement;
@@ -348,10 +349,10 @@ describe('AppointmentDetailComponent arrival', () => {
 
   async function mount(role: AccessRole, detail: AppointmentDetail, over: Parameters<typeof providePermissions>[1] = {}) {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule, SendLinkComponent],
-      declarations: [AppointmentDetailComponent, QuestionnaireFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role, over), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '4' }) } } }]
-    }).compileComponents();
+    declarations: [AppointmentDetailComponent, QuestionnaireFormComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule, SendLinkComponent],
+    providers: [providePermissions(role, over), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '4' }) } } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AppointmentDetailComponent);
     el = fixture.nativeElement;

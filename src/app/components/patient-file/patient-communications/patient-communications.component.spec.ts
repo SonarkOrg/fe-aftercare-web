@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
@@ -9,6 +9,7 @@ import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { providePermissions } from '../../../testing/fixtures';
 import { businessToday } from '../../../shared/link.util';
 import { PatientCommunicationsComponent } from './patient-communications.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientCommunicationsComponent (PRIV-A-25)', () => {
   let fixture: ComponentFixture<PatientCommunicationsComponent>;
@@ -26,10 +27,10 @@ describe('PatientCommunicationsComponent (PRIV-A-25)', () => {
 
   const setup = async (role: 'NURSE' | 'RECEPTION' | 'ADMIN' = 'NURSE') => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions(role)],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientCommunicationsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PatientCommunicationsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions(role), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientCommunicationsComponent);
     component = fixture.componentInstance;

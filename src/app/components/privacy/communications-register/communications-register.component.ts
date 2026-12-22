@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Permissions } from '../../../auth/permissions.service';
 import { CommunicationService } from '../../../Services/Communication.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
@@ -23,8 +23,10 @@ function oneYearBefore(iso: string): string {
  * (never truncated); the CSV carries the same rows, with the patient's name and birth date, so it is a sensitive file.
  */
 @Component({
-  selector: 'app-communications-register',
-  templateUrl: './communications-register.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-communications-register',
+    templateUrl: './communications-register.component.html',
+    standalone: false
 })
 export class CommunicationsRegisterComponent implements OnInit {
   from = '';

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { PrivacyGateService } from '../../../Services/PrivacyGate.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { fmtDate } from '../../../i18n/format';
@@ -17,8 +17,10 @@ export const GATE_LABELS: Record<PrivacyGateKey, TKey> = {
  * decision reference to be turned on; who decided and when is shown. Status is glyph + word (the dictionary text carries the glyph).
  */
 @Component({
-  selector: 'app-privacy-gates',
-  templateUrl: './privacy-gates.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-privacy-gates',
+    templateUrl: './privacy-gates.component.html',
+    standalone: false
 })
 export class PrivacyGatesComponent implements OnInit {
   readonly keys = PRIVACY_GATE_KEYS;

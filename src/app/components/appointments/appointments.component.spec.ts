@@ -1,9 +1,9 @@
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, Routes } from '@angular/router';
 import { Permission } from '../../models/me.model';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { AppointmentMetrics } from '../../models/appointment.model';
@@ -14,8 +14,13 @@ import { APPOINTMENTS_ROUTES } from './appointments-pages.module';
 import { AccessLinkComponent } from '../../shared/access-link/access-link.component';
 import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
-@Component({ template: '' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: '',
+    standalone: false
+})
 class BlankComponent {}
 
 describe('AppointmentsComponent', () => {
@@ -35,13 +40,11 @@ describe('AppointmentsComponent', () => {
   beforeEach(async () => {
     forget();
     await TestBed.configureTestingModule({
-      providers: [providePermissions('NURSE')],
-      imports: [
-        I18nTestingModule.forLang(), HttpClientTestingModule,
-        RouterTestingModule.withRoutes([{ path: 'appointments', component: BlankComponent }, { path: 'appointments/arrivals', component: BlankComponent }])
-      ],
-      declarations: [AppointmentsComponent, BlankComponent, AccessLinkComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [AppointmentsComponent, BlankComponent, AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(),
+        RouterTestingModule.withRoutes([{ path: 'appointments', component: BlankComponent }, { path: 'appointments/arrivals', component: BlankComponent }])],
+    providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AppointmentsComponent);
     component = fixture.componentInstance;
@@ -519,10 +522,10 @@ describe('AppointmentsComponent permissions on the arrival controls', () => {
 
   async function render(permissions: Permission[]) {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('NURSE', { permissions })],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, RouterTestingModule],
-      declarations: [AppointmentsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [AppointmentsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), RouterTestingModule],
+    providers: [providePermissions('NURSE', { permissions }), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(AppointmentsComponent);
     fixture.componentInstance.date = today;
@@ -568,7 +571,11 @@ describe('appointments routes', () => {
   });
 
   it('navigating to /arrivals activates the arrivals route and never loads the detail module', async () => {
-    @Component({ template: '' })
+    @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: '',
+    standalone: false
+})
     class ArrivalsStub {}
     let detailLoaded = 0;
     const routes: Routes = APPOINTMENTS_ROUTES.map(r =>

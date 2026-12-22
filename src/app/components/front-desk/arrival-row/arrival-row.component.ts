@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, ChangeDetectionStrategy } from '@angular/core';
 import { fmtClock } from '../../../i18n/format';
 import { I18nService } from '../../../i18n/i18n.service';
 import { ArrivalRow } from '../../../models/arrival.model';
@@ -9,8 +9,10 @@ import { ChipSpec, cardNoteChip, deskChip, noQuestionnaireChip, reasonChip, walk
 const MAX_NOTICES = 2;
 
 @Component({
-  selector: 'app-arrival-row',
-  templateUrl: './arrival-row.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-arrival-row',
+    templateUrl: './arrival-row.component.html',
+    standalone: false
 })
 export class ArrivalRowComponent implements OnChanges {
   @Input() row!: ArrivalRow;

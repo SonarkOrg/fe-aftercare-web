@@ -57,11 +57,11 @@ test('the audit job runs the gate on the lock file, with no secret', () => {
   assert.ok(!text().includes('secrets.'), 'the pipeline must work without any secret');
 });
 
-test('Node is pinned to a version Angular 17 supports (^18.13 or ^20.9), exactly', () => {
+test('Node is pinned to a version Angular 22 supports (^22.22.3), exactly', () => {
   for (const job of ['build-test', 'dependency-audit']) {
     const setup = steps(job).find(s => s.includes('actions/setup-node@'));
     assert.ok(setup, `${job}: setup-node missing`);
-    assert.match(setup, /node-version: '20\.\d+\.\d+'/);
+    assert.match(setup, /node-version: '22\.\d+\.\d+'/);
   }
 });
 

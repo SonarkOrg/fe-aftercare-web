@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
@@ -10,6 +10,7 @@ import { providePermissions } from '../../../testing/fixtures';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { PatientRestrictionsComponent } from './patient-restrictions.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientRestrictionsComponent (PRIV-A-07)', () => {
   let fixture: ComponentFixture<PatientRestrictionsComponent>;
@@ -29,10 +30,10 @@ describe('PatientRestrictionsComponent (PRIV-A-07)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('ADMIN')],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientRestrictionsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PatientRestrictionsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('ADMIN'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientRestrictionsComponent);
     fixture.componentInstance.patientId = 5;

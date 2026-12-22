@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { I18nService } from '../../i18n/i18n.service';
 import { chartTextFor } from '../chart-text';
 import { WbCategory, WbModel, WbSeries, computeWeekBars } from './week-bars.geometry';
@@ -7,9 +7,11 @@ let nextId = 0;
 
 /** Grouped weekly bars in the same visual style as the trend chart (variant "full"). */
 @Component({
-  selector: 'app-week-bars',
-  templateUrl: './week-bars.component.html',
-  styles: [':host { display: block; }']
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-week-bars',
+    templateUrl: './week-bars.component.html',
+    styles: [':host { display: block; }'],
+    standalone: false
 })
 export class WeekBarsComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() categories: WbCategory[] = [];

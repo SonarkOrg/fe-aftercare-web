@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { MeService } from '../../Services/Me.service';
 import { ApiErrorsService } from '../api-errors';
 import { I18nService } from '../i18n.service';
@@ -10,8 +10,10 @@ import { Lang } from '../i18n.types';
  * pre-login hint (login and not-staff pages) and reloads.
  */
 @Component({
-  selector: 'app-language-switch',
-  templateUrl: './language-switch.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-language-switch',
+    templateUrl: './language-switch.component.html',
+    standalone: false
 })
 export class LanguageSwitchComponent {
   @Input() mode: 'profile' | 'local' = 'profile';

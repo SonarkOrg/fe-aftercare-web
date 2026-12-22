@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AuditQuery, AuditService } from '../../../Services/Audit.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { enumKey } from '../../../i18n/enum-key';
@@ -11,8 +11,10 @@ export const ACCESS_LOG_PAGE_SIZE = 50;
 
 /** The global access log (ADMIN): who did what, across every patient. */
 @Component({
-  selector: 'app-access-log',
-  templateUrl: './access-log.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-access-log',
+    templateUrl: './access-log.component.html',
+    standalone: false
 })
 export class AccessLogComponent implements OnInit {
   readonly actions = AUDIT_ACTIONS;

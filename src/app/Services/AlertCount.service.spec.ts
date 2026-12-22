@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
 import { CLINIC, alertDto, providePermissions } from '../testing/fixtures';
 import { AlertCountService } from './AlertCount.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AlertCountService', () => {
   let http: HttpTestingController;
@@ -12,7 +13,7 @@ describe('AlertCountService', () => {
   const settings = (body: object = CLINIC) => http.expectOne(`${api}/settings/clinic`).flush(body);
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [providePermissions('NURSE')], imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     svc = TestBed.inject(AlertCountService);
   });
@@ -60,7 +61,7 @@ describe('AlertCountService', () => {
 
   it('makes no request without CLINICAL_READ and shows 0', () => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [providePermissions('RECEPTION')], imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [providePermissions('RECEPTION'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     svc = TestBed.inject(AlertCountService);
     svc.refresh();

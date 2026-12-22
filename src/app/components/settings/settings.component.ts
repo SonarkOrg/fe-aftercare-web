@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AlertCountService } from '../../Services/AlertCount.service';
@@ -18,8 +18,10 @@ export const SETTINGS_TABS: { key: SettingsTab; label: TKey }[] = [
 interface ClinicForm { name: string; addressLine: string; city: string; province: string; postalCode: string; phone: string; defaultLanguage: Language; collectGender: boolean; collectAddress: boolean; consentRegrantPolicy: ConsentRegrantPolicy | null }
 
 @Component({
-  selector: 'app-settings',
-  templateUrl: './settings.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-settings',
+    templateUrl: './settings.component.html',
+    standalone: false
 })
 export class SettingsComponent implements OnInit, OnDestroy {
   readonly tabs = SETTINGS_TABS;

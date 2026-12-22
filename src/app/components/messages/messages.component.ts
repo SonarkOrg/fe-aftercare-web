@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MessageService } from '../../Services/Message.service';
@@ -10,8 +10,10 @@ import { fmtDayShort, fmtTime } from '../../shared/messages.util';
 import { ChipSpec, messagingChip } from '../../shared/status';
 
 @Component({
-  selector: 'app-messages',
-  templateUrl: './messages.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-messages',
+    templateUrl: './messages.component.html',
+    standalone: false
 })
 export class MessagesComponent implements OnInit, OnDestroy {
   conversations: Conversation[] = [];

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -10,6 +10,7 @@ import { report } from '../../testing/fixtures';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { ReportsComponent } from './reports.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('ReportsComponent', () => {
   let fixture: ComponentFixture<ReportsComponent>;
@@ -23,9 +24,10 @@ describe('ReportsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [ReportsComponent, WeekBarsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [ReportsComponent, WeekBarsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(ReportsComponent);
@@ -213,12 +215,12 @@ describe('ReportsComponent', () => {
     const alerts = charts[0];
     expect(alerts.querySelector('svg.bc')!.getAttribute('role')).toBe('img');
     expect(alerts.querySelector('svg title')!.textContent).toBe('Alerts per week');
-    expect(alerts.querySelector('svg desc')!.textContent).toBe('Alerts per week, 18 Sept to 27 Sept: 1 high, 2 medium');
+    expect(alerts.querySelector('svg desc')!.textContent).toBe('Alerts per week, 18 Sep to 27 Sep: 1 high, 2 medium');
     expect(alerts.querySelector('.trend__legend')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('▲ High · ● Medium');
     const cells = (c: Element) => Array.from(c.querySelectorAll('table.sr-only tbody tr')).map(tr => Array.from(tr.children).map(x => x.textContent!.trim()));
-    expect(cells(alerts)).toEqual([['18 Sept to 20 Sept', '1', '2'], ['21 Sept to 27 Sept', '0', '0']]);
+    expect(cells(alerts)).toEqual([['18 Sep to 20 Sep', '1', '2'], ['21 Sep to 27 Sep', '0', '0']]);
     const completion = charts[1];
-    expect(cells(completion)).toEqual([['18 Sept to 20 Sept', '75%'], ['21 Sept to 27 Sept', '–']]); // 0 expected: a dash, not 0 %
+    expect(cells(completion)).toEqual([['18 Sep to 20 Sep', '75%'], ['21 Sep to 27 Sep', '–']]); // 0 expected: a dash, not 0 %
     expect(completion.querySelector('.bc-bar--miss')).not.toBeNull();
   });
 

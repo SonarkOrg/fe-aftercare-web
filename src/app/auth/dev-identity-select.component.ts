@@ -1,5 +1,5 @@
 import { NgForOf } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { DevIdentity, DevStaffAuth } from './dev-staff-auth';
 
 interface Option { key: string; label: string; identity: DevIdentity }
@@ -14,10 +14,10 @@ export const DEV_OPTIONS: Option[] = [
 
 /** Development builds only: switch between the seeded logins. */
 @Component({
-  selector: 'app-dev-identity-select',
-  standalone: true,
-  imports: [NgForOf],
-  template: `
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-dev-identity-select',
+    imports: [NgForOf],
+    template: `
     <div class="form-group dev-identity">
       <label for="dev-role">Dev identity</label>
       <select id="dev-role" aria-label="Dev identity" [value]="current" (change)="choose($any($event.target).value)">

@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -9,11 +9,12 @@ import { Permissions } from '../../auth/permissions.service';
 import { contactPrefs, me, notification } from '../../testing/fixtures';
 import { SendLinkComponent } from './send-link.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 @Component({
-  template: `<app-send-link [kind]="kind" [targetId]="11" [patientId]="5" (sent)="sentEvents.push($event)"></app-send-link>`,
-  standalone: true,
-  imports: [SendLinkComponent]
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `<app-send-link [kind]="kind" [targetId]="11" [patientId]="5" (sent)="sentEvents.push($event)"></app-send-link>`,
+    imports: [SendLinkComponent]
 })
 class HostComponent {
   kind: 'follow-up' | 'appointment' = 'follow-up';
@@ -27,7 +28,7 @@ describe('SendLinkComponent', () => {
   let el: HTMLElement;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [I18nTestingModule.forLang(), HostComponent, HttpClientTestingModule, RouterTestingModule] });
+    TestBed.configureTestingModule({ imports: [I18nTestingModule.forLang(), HostComponent, RouterTestingModule], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(HostComponent);
     el = fixture.nativeElement;

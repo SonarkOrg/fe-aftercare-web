@@ -1,5 +1,5 @@
 import { Router } from '@angular/router';
-import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { StaffService } from '../../../Services/Staff.service';
 import { Permissions } from '../../../auth/permissions.service';
 import { apiErrorOf } from '../../../models/api-error.model';
@@ -13,8 +13,10 @@ import { ChipSpec, linkedChip, privacyOfficerChip, staffActiveChip } from '../..
 export type StaffFilter = 'active' | 'inactive' | 'all';
 
 @Component({
-  selector: 'app-staff-directory',
-  templateUrl: './staff-directory.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-staff-directory',
+    templateUrl: './staff-directory.component.html',
+    standalone: false
 })
 export class StaffDirectoryComponent implements OnInit, OnDestroy {
   readonly roles = STAFF_ROLES;

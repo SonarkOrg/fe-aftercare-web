@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription, interval } from 'rxjs';
 import { MessageService } from '../../Services/Message.service';
 import { MessageCountService } from '../../Services/MessageCount.service';
@@ -14,8 +14,10 @@ export const MESSAGE_MAX = 2000;
 
 /** Staff view of one patient's message thread, with the composer. Plain text only (Angular escapes the interpolation). */
 @Component({
-  selector: 'app-message-thread',
-  templateUrl: './message-thread.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-message-thread',
+    templateUrl: './message-thread.component.html',
+    standalone: false
 })
 export class MessageThreadComponent implements OnInit, OnChanges, OnDestroy {
   @Input() patientId = 0;

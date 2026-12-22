@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, Optional } from '@angular/core';
+import { Component, Inject, OnInit, Optional, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { DEV_IDENTITY_UI } from '../../auth/dev-identity';
@@ -11,10 +11,10 @@ import { PageTitleService } from '../../shell/page-title.service';
 import { SharedModule } from '../shared.module';
 
 @Component({
-  selector: 'app-not-staff',
-  standalone: true,
-  imports: [SharedModule],
-  templateUrl: './not-staff.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-not-staff',
+    imports: [SharedModule],
+    templateUrl: './not-staff.component.html'
 })
 export class NotStaffComponent implements OnInit {
   subject$: Observable<string | null>;

@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
 import { AuditService } from './Audit.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AuditService', () => {
   it('GETs the page with page and size (default 50)', () => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     TestBed.inject(AuditService).list(5, 1).subscribe();
     const r = http.expectOne(x => x.url === `${environment.apiUrl}/patients/5/audit`);
@@ -17,7 +18,7 @@ describe('AuditService', () => {
   });
 
   it('adds actorSub to the per-patient request only when given', () => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     const svc = TestBed.inject(AuditService);
     svc.list(5, 0, 50, 'dev|nurse-1').subscribe();
@@ -32,7 +33,7 @@ describe('AuditService', () => {
   });
 
   it('listAll GETs /api/audit with only the filters that are set', () => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     const http = TestBed.inject(HttpTestingController);
     const svc = TestBed.inject(AuditService);
     svc.listAll({ actorSub: 'auth0|doc', action: 'HEALTH_NUMBER_REVEALED', patientId: 5, from: '2026-09-15', to: '2026-10-14' }, 2, 25).subscribe();

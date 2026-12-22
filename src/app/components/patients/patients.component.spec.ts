@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -16,6 +16,7 @@ import { JANE_ROW, SEED_RULES, alertDto, appointment, checkInDto, deskPatient, f
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { PatientsComponent } from './patients.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientsComponent', () => {
   let component: PatientsComponent;
@@ -39,10 +40,10 @@ describe('PatientsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('ADMIN'), provideCollection(false, false)],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PatientsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('ADMIN'), provideCollection(false, false), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
   });
@@ -645,14 +646,13 @@ describe('PatientsComponent inside the shell (real typing)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule.withRoutes([{ path: 'patients', component: PatientsComponent, data: { title: 'page.patients' } }])],
-      declarations: [PatientsComponent, ShellComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), 
+    declarations: [PatientsComponent, ShellComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule.withRoutes([{ path: 'patients', component: PatientsComponent, data: { title: 'page.patients' } }])],
+    providers: [providePermissions('NURSE'),
         { provide: StaffAuth, useValue: { userName$: of('Dev Nurse'), logout: () => undefined } },
         { provide: AlertCountService, useValue: { openCount$: of(0), refresh: jasmine.createSpy('refresh') } },
-        { provide: MessageCountService, useValue: { unread$: of(0), refresh: jasmine.createSpy('refresh'), start: () => undefined, stop: () => undefined } }
-      ]
-    }).compileComponents();
+        { provide: MessageCountService, useValue: { unread$: of(0), refresh: jasmine.createSpy('refresh'), start: () => undefined, stop: () => undefined } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
@@ -716,10 +716,10 @@ describe('PatientsComponent by access role', () => {
 
   async function setup(role: AccessRole) {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientsComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role)]
-    }).compileComponents();
+    declarations: [PatientsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions(role), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientsComponent);
     el = fixture.nativeElement;

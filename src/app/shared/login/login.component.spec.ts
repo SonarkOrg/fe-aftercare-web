@@ -1,4 +1,4 @@
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
@@ -8,6 +8,7 @@ import { LanguageSwitchComponent } from '../../i18n/language-switch/language-swi
 import { IconComponent } from '../icon/icon.component';
 import { LoginComponent } from './login.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
@@ -20,10 +21,8 @@ describe('LoginComponent', () => {
       login: jasmine.createSpy('login'),
       logout: jasmine.createSpy('logout')
     };
-    TestBed.configureTestingModule({ imports: [I18nTestingModule.forLang(), HttpClientTestingModule],
-      declarations: [LoginComponent, IconComponent, LanguageSwitchComponent],
-      providers: [{ provide: StaffAuth, useValue: authMock }]
-    });
+    TestBed.configureTestingModule({
+    declarations: [LoginComponent, IconComponent, LanguageSwitchComponent], imports: [I18nTestingModule.forLang()], providers: [{ provide: StaffAuth, useValue: authMock }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

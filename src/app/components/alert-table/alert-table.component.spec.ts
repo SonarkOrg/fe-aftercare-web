@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
@@ -9,6 +9,7 @@ import { Alert } from '../../models/alert.model';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { AlertTableComponent } from './alert-table.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AlertTableComponent', () => {
   let fixture: ComponentFixture<AlertTableComponent>;
@@ -19,10 +20,10 @@ describe('AlertTableComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [AlertTableComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }]
-    }).compileComponents();
+    declarations: [AlertTableComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AlertTableComponent);
     el = fixture.nativeElement;
@@ -121,10 +122,10 @@ describe('AlertTableComponent missed check-ins and roles', () => {
 
   async function mount(role: 'NURSE' | 'ADMIN' = 'NURSE', over: Parameters<typeof providePermissions>[1] = {}) {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [AlertTableComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role, over), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }]
-    }).compileComponents();
+    declarations: [AlertTableComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions(role, over), { provide: AlertCountService, useValue: { refresh: jasmine.createSpy('refresh') } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     fixture = TestBed.createComponent(AlertTableComponent);
     el = fixture.nativeElement;
   }

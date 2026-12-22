@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import {
   FhirItem, FhirQuestionnaire, FhirQuestionnaireResponse
 } from '../fhir.model';
@@ -23,8 +23,10 @@ interface ReadonlyRow {
 
 /** Generic renderer for the supported FHIR Questionnaire subset (edit and read-only). */
 @Component({
-  selector: 'app-questionnaire-form',
-  templateUrl: './questionnaire-form.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-questionnaire-form',
+    templateUrl: './questionnaire-form.component.html',
+    standalone: false
 })
 export class QuestionnaireFormComponent implements OnChanges {
   @Input() questionnaire!: FhirQuestionnaire;

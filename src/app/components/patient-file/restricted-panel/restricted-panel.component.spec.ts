@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../environments/environment';
 import { providePermissions } from '../../../testing/fixtures';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { RestrictedPanelComponent } from './restricted-panel.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('RestrictedPanelComponent (PRIV-A-07)', () => {
   let fixture: ComponentFixture<RestrictedPanelComponent>;
@@ -15,10 +16,10 @@ describe('RestrictedPanelComponent (PRIV-A-07)', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('NURSE')],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule],
-      declarations: [RestrictedPanelComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [RestrictedPanelComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule],
+    providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(RestrictedPanelComponent);
     fixture.componentInstance.patientId = 5;

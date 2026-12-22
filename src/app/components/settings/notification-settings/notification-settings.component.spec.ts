@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../../environments/environment';
 import { notificationSettings } from '../../../testing/fixtures';
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { NotificationSettingsComponent } from './notification-settings.component';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('NotificationSettingsComponent', () => {
   const url = `${environment.apiUrl}/settings/notifications`;
@@ -15,9 +16,10 @@ describe('NotificationSettingsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule],
-      declarations: [NotificationSettingsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [NotificationSettingsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(NotificationSettingsComponent);
     el = fixture.nativeElement;
@@ -231,9 +233,10 @@ describe('NotificationSettingsComponent (fr-CA, provider off)', () => {
 
   it('shows the French chip and hints', async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang('fr'), HttpClientTestingModule, FormsModule],
-      declarations: [NotificationSettingsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [NotificationSettingsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang('fr'), FormsModule],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(NotificationSettingsComponent);
     const el: HTMLElement = fixture.nativeElement;
@@ -251,9 +254,10 @@ describe('NotificationSettingsComponent (fr-CA, provider off)', () => {
 
   it('shows the French logging-only warning', async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang('fr'), HttpClientTestingModule, FormsModule],
-      declarations: [NotificationSettingsComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [NotificationSettingsComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang('fr'), FormsModule],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(NotificationSettingsComponent);
     const el: HTMLElement = fixture.nativeElement;

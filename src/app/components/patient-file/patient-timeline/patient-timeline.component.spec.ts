@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
@@ -8,6 +8,7 @@ import { careNote, timelineItem, providePermissions } from '../../../testing/fix
 import { SHARED_DECLARATIONS } from '../../../testing/shared-declarations';
 import { PatientTimelineComponent } from './patient-timeline.component';
 import { I18nTestingModule } from '../../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PatientTimelineComponent', () => {
   let fixture: ComponentFixture<PatientTimelineComponent>;
@@ -20,10 +21,10 @@ describe('PatientTimelineComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [providePermissions('NURSE')],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [PatientTimelineComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [PatientTimelineComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientTimelineComponent);
     component = fixture.componentInstance;

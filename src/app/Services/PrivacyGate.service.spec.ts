@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
 import { PrivacyGate } from '../models/privacy-gate.model';
 import { PrivacyGateService } from './PrivacyGate.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('PrivacyGateService (PRIV-A-40 contract)', () => {
   const url = `${environment.apiUrl}/settings/privacy-gates`;
@@ -11,7 +12,7 @@ describe('PrivacyGateService (PRIV-A-40 contract)', () => {
   const gate = (over: Partial<PrivacyGate> = {}): PrivacyGate => ({ gate: 'NAM_COLLECTION', enabled: false, decisionRef: null, decidedAt: null, decidedByName: null, ...over });
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     svc = TestBed.inject(PrivacyGateService);
     http = TestBed.inject(HttpTestingController);
   });

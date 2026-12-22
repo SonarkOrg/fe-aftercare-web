@@ -24,7 +24,10 @@ const AFTER_BURST_MS = 100;
  * that Enter/Tab (no form submit, no button press, no focus move), puts a field's previous value back and hands the number
  * to the box flow. It never moves the focus. Nested guards are fine: the innermost one handles the burst and stops it.
  */
-@Directive({ selector: '[fdScanGuard]' })
+@Directive({
+    selector: '[fdScanGuard]',
+    standalone: false
+})
 export class ScanGuardDirective {
   private times: number[] = [];
   private typed = '';

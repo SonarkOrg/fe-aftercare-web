@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { DocumentService } from '../../../Services/Document.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { fmtDate, fmtFileSize } from '../../../i18n/format';
@@ -12,8 +12,10 @@ export const TOO_BIG: TKey = 'pf.docs.tooBig';
 export const BAD_TYPE: TKey = 'pf.docs.badType';
 
 @Component({
-  selector: 'app-patient-documents',
-  templateUrl: './patient-documents.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-documents',
+    templateUrl: './patient-documents.component.html',
+    standalone: false
 })
 export class PatientDocumentsComponent implements OnInit, OnDestroy {
   @Input() patientId = 0;

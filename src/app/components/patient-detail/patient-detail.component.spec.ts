@@ -1,9 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { accessLinkInputs } from '../../testing/access-link-inputs';
 import { BehaviorSubject } from 'rxjs';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { By } from '@angular/platform-browser';
@@ -22,7 +22,7 @@ import { PatientDestroyComponent } from '../patient-file/patient-destroy/patient
 import { PatientContactsComponent } from '../patient-file/patient-contacts/patient-contacts.component';
 import { PatientDocumentsComponent } from '../patient-file/patient-documents/patient-documents.component';
 import { PatientCommunicationsComponent } from '../patient-file/patient-communications/patient-communications.component';
-import { HTTP_INTERCEPTORS } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { ForbiddenInterceptor } from '../../auth/forbidden.interceptor';
 import { RestrictionSignalService } from '../../Services/RestrictionSignal.service';
 import { PatientRestrictionsComponent } from '../patient-file/patient-restrictions/patient-restrictions.component';
@@ -36,7 +36,11 @@ import { SendLinkComponent } from '../../shared/send-link/send-link.component';
 import { PatientDetailComponent } from './patient-detail.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
 
-@Component({ selector: 'app-patient-notifications', template: '' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-notifications', template: '',
+    standalone: false
+})
 class StubNotificationsComponent {
   @Input() patientId = 0;
   @Output() saved = new EventEmitter<any>();
@@ -62,12 +66,12 @@ describe('PatientDetailComponent', () => {
   beforeEach(async () => {
     query = {};
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
-      declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
+    declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
         PatientAuditComponent, PatientEditComponent, PatientDestroyComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('ADMIN'), provideCollection(true, true), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
-    }).compileComponents();
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
+    providers: [providePermissions('ADMIN'), provideCollection(true, true), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientDetailComponent);
     el = fixture.nativeElement;
@@ -559,12 +563,12 @@ describe('PatientDetailComponent by access role', () => {
     query = q;
     queryParams$ = new BehaviorSubject(convertToParamMap(q));
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
-      declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
+    declarations: [PatientDetailComponent, FollowUpFormComponent, AccessLinkComponent, AlertTableComponent,
         QuestionnaireFormComponent, PatientMedicalComponent, PatientContactsComponent, PatientTimelineComponent, PatientDocumentsComponent,
         PatientAuditComponent, PatientEditComponent, PatientDestroyComponent, PatientCommunicationsComponent, PatientRestrictionsComponent, RestrictedPanelComponent, MessageThreadComponent, StubNotificationsComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions(role, over), provideCollection(true, true), { provide: HTTP_INTERCEPTORS, useClass: ForbiddenInterceptor, multi: true }, { provide: ActivatedRoute, useValue: { queryParamMap: queryParams$.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }]
-    }).compileComponents();
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule, SendLinkComponent, ActorSelectComponent],
+    providers: [providePermissions(role, over), provideCollection(true, true), { provide: HTTP_INTERCEPTORS, useClass: ForbiddenInterceptor, multi: true }, { provide: ActivatedRoute, useValue: { queryParamMap: queryParams$.asObservable(), snapshot: { paramMap: convertToParamMap({ id: '5' }), get queryParamMap() { return convertToParamMap(query); } } } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(PatientDetailComponent);
     el = fixture.nativeElement;

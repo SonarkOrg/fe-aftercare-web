@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { PatientDeskService } from '../../../Services/PatientDesk.service';
 import { PatientFileService } from '../../../Services/PatientFile.service';
 import { StaffService } from '../../../Services/Staff.service';
@@ -66,8 +66,10 @@ export const LISTS: ListCfg[] = [
 interface FormState { list: MedicalList; id: number | null; values: Record<string, string>; errors: Record<string, string>; banner: string | null; saving: boolean }
 
 @Component({
-  selector: 'app-patient-medical',
-  templateUrl: './patient-medical.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-medical',
+    templateUrl: './patient-medical.component.html',
+    standalone: false
 })
 export class PatientMedicalComponent implements OnChanges, OnDestroy {
   @Input() patient!: Patient;

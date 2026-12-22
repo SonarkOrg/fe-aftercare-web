@@ -4,7 +4,10 @@ import { Permission } from '../models/me.model';
 import { Permissions } from './permissions.service';
 
 /** `*appCan="'CLINICAL_READ'"` or `*appCan="['CLINICAL_WRITE', 'APPOINTMENT_WRITE']"` (any of them). */
-@Directive({ selector: '[appCan]' })
+@Directive({
+    selector: '[appCan]',
+    standalone: false
+})
 export class CanDirective implements OnInit, OnDestroy {
   private needed: Permission[] = [];
   private shown = false;

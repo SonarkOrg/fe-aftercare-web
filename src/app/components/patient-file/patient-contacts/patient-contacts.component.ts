@@ -1,5 +1,5 @@
 import { ContactPreferences } from '../../../models/notification.model';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { take } from 'rxjs';
 import { Permissions } from '../../../auth/permissions.service';
 import { AccessLinkService } from '../../../Services/AccessLink.service';
@@ -22,8 +22,10 @@ export function sortCareTeam(list: CareTeamMember[]): CareTeamMember[] {
 }
 
 @Component({
-  selector: 'app-patient-contacts',
-  templateUrl: './patient-contacts.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-contacts',
+    templateUrl: './patient-contacts.component.html',
+    standalone: false
 })
 export class PatientContactsComponent implements OnInit {
   @Input() patientId = 0;

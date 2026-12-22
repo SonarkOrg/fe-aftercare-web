@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController, TestRequest } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
 import { SEED_RULES, JANE_ROW, alertDto, appointment, checkInDto, followUp, patientPage, providePermissions } from '../testing/fixtures';
 import { addDays, businessToday } from '../shared/link.util';
 import { CareDataService } from './CareData.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('CareDataService', () => {
   const api = environment.apiUrl;
@@ -12,7 +13,7 @@ describe('CareDataService', () => {
 
   const setup = (role: 'NURSE' | 'RECEPTION') => {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [providePermissions(role)], imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [providePermissions(role), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     http = TestBed.inject(HttpTestingController);
     svc = TestBed.inject(CareDataService);
   };

@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { RestrictionService } from '../../../Services/Restriction.service';
 import { ApiErrorsService } from '../../../i18n/api-errors';
 import { I18nService } from '../../../i18n/i18n.service';
@@ -12,9 +12,11 @@ export type { RestrictedState };
  * With `overridable`, « Accès d'urgence (art. 7 al. 2) » opens a dialog with the two confirmations the API requires.
  */
 @Component({
-  selector: 'app-restricted-panel',
-  templateUrl: './restricted-panel.component.html',
-  styles: [':host { display: block; margin: 16px 0; } .restricted-panel .btn-row { margin-top: 12px; display: flex; } .rest-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; } .rest-check input { flex: none; margin-top: 3px; }']
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-restricted-panel',
+    templateUrl: './restricted-panel.component.html',
+    styles: [':host { display: block; margin: 16px 0; } .restricted-panel .btn-row { margin-top: 12px; display: flex; } .rest-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 8px 0; } .rest-check input { flex: none; margin-top: 3px; }'],
+    standalone: false
 })
 export class RestrictedPanelComponent implements OnDestroy {
   @Input() patientId = 0;

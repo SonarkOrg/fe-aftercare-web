@@ -1,9 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { DeskCardBus, ScanGuardDirective } from './scan-guard.directive';
 
-@Component({ template: '<input id="g" fdScanGuard [(ngModel)]="v" name="v"><div fdScanGuard><button id="b" type="button" (click)="clicks = clicks + 1">Oui</button></div>' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: '<input id="g" fdScanGuard [(ngModel)]="v" name="v"><div fdScanGuard><button id="b" type="button" (click)="clicks = clicks + 1">Oui</button></div>',
+    standalone: false
+})
 class HostComponent { v = 'old'; clicks = 0; }
 
 describe('ScanGuardDirective', () => {

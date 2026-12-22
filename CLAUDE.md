@@ -23,7 +23,8 @@ Subagents never Edit/Write this file and never commit or push.
 
 ## Code rules
 
-- Angular 17 with NgModules and lazy feature modules. Follow the structure in `src/app/components/*`.
+- Angular 22 with NgModules and lazy feature modules, zone-based. Every component states `changeDetection: ChangeDetectionStrategy.Eager`
+  and, when declared in a module, `standalone: false` (the framework defaults are the opposite). Follow the structure in `src/app/components/*`.
 - i18n is in-house: typed dictionaries + the `t` pipe, lazy per module and language. Every string in
   fr-CA and en-CA; run `npm run i18n:check` (must report 0 findings). French uses Quebec typography
   (non-breaking space before `:`, `?`, `%`; decimal comma). Dates/numbers use the fr-CA/en-CA formatters
@@ -32,7 +33,7 @@ Subagents never Edit/Write this file and never commit or push.
   API enforces it.
 - The auth interceptor only attaches the staff token to allow-listed paths (`auth.config.ts`). A new
   staff API path must be added there or it gets 401. Public patient paths must NOT get the staff token.
-- Initial bundle budget is 650 kB (was 633.58 kB). Heavy libraries (OCR, barcode, charts) must be lazy.
+- Initial bundle budget is 650 kB (now 602.56 kB). AppModule imports `CoreUiModule` only, lazy modules import `SharedModule`. Heavy libraries (OCR, barcode, charts) must be lazy.
 
 ## Run and test (this container)
 
@@ -101,3 +102,4 @@ Subagents never Edit/Write this file and never commit or push.
 - 2026-12-02 [w3b] A-47 fix round 1: waiver reasons are risk-acceptance records and must be checked against code (format.ts really calls formatDate/formatNumber, router advisories are SSR-only) → scripts/audit-gate.test.mjs now pins both; web waivers all expire 2026-12-31 (PRIV-A-47b before 2026-12-24).
 - 2026-12-14 [a07-web] PRIV-A-07 web built (tab "restrictions" gated by RESTRICTION_MANAGE, drawer, 403 RESTRICTED panel + override dialog; Karma 1610 SUCCESS, initial 630.40 kB, i18n 0): forkJoin cancels sibling requests after the first error, so a spec flushing every open request with an error must skip `r.cancelled` INSIDE the forEach (http.match returns them before the flag is set); a dialog opened by a click needs `await fixture.whenStable()` before its ngModel checkboxes bind (else submit stays disabled); a panel host element needs `:host{display:block}` and styles of a dialog inside a child component must not be scoped under the sibling section; the privacy-officer grant spec had to add RESTRICTION_MANAGE; fr values equal to en (Documents, Messages) fail dictionaries.spec → "Documents au dossier", "Messagerie".
 - 2026-12-22 [a10-web] PRIV-A-10 web built (4 retention rows, Dossiers détruits list + CSV, destroy panel in patient-file module; Karma 1632 SUCCESS, initial 631.10 kB, i18n 0): `.drawer form` is flex height:100%, so a drawer whose header sits OUTSIDE its form pushes the footer off-screen at 390 px (found by screenshot) → wrap header+body+footer in ONE form; global .btn is 40 px, so a 44 px target needs a scoped min-height; http blob responses need a Blob body even for flush(error) in HttpTestingController.
+- 2026-12-22 [a47b] Angular 17.3 to 22.3.4 (TS 6.0.3, zone.js 0.15.1, Karma kept, auth0-angular 2.2.3 unchanged) done in a clone, 1614 specs green at every major, npm audit 0 vulns and zero waivers; verified: from v19 the "650kb" budget is DECIMAL (v18 and earlier read it as KiB, 665.6 kB) and the v22 runtime grew Initial 631 to 708 kB, fixed by lazy DashboardPageModule + CoreUiModule split (app.module imports core-ui.module.ts, a module FILE drags in every component it imports) to 602.45 kB; ng update 21 and 22 run prettier over every file they touch (double quotes, reflowed templates) and 21 runs the control-flow migration unasked, so revert src and re-apply the semantic edits (changeDetection Eager, withXhr, provideZoneChangeDetection in main.ts) by script; Angular 21 en-CA data says "Sep" not "Sept" (3 specs updated); build needs Node ^22.22.3 so CI pins 22.23.5.

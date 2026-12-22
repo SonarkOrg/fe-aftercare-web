@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { PublicMessageService } from '../../Services/PublicMessage.service';
 import { PublicQuestionnaireService } from '../../Services/PublicQuestionnaire.service';
@@ -14,8 +14,10 @@ export type PageState = 'loading' | 'invalid' | 'form' | 'submitting' | 'done' |
 const LANG_KEY = 'aftercare.lang';
 
 @Component({
-  selector: 'app-patient-questionnaire',
-  templateUrl: './patient-questionnaire.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-questionnaire',
+    templateUrl: './patient-questionnaire.component.html',
+    standalone: false
 })
 export class PatientQuestionnaireComponent implements OnInit {
   code = '';

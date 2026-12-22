@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Permissions } from '../auth/permissions.service';
@@ -11,6 +11,7 @@ import { AccessRole, Permission } from '../models/me.model';
 import { JANE, careNote, me, medical, providePermissions, ROLE_PERMISSIONS } from './fixtures';
 import { I18nTestingModule } from './i18n-testing.module';
 import { SHARED_DECLARATIONS } from './shared-declarations';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 /**
  * The role matrix of the Phase A spec (2.2), written out a second time on purpose: one column per role
@@ -45,7 +46,7 @@ describe('role matrix', () => {
         const expected = PERMISSIONS.filter(p => GRID[p][col]);
         expect(me(role).permissions).toEqual(expected);
         expect(ROLE_PERMISSIONS[role]).toEqual(expected);
-        TestBed.configureTestingModule({ imports: [HttpClientTestingModule], providers: [providePermissions(role)] });
+        TestBed.configureTestingModule({ imports: [], providers: [providePermissions(role), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
         const permissions = TestBed.inject(Permissions);
         for (const p of PERMISSIONS) {
           expect(permissions.can(p)).withContext(`${role} ${p}`).toBe(GRID[p][col]);
@@ -58,10 +59,10 @@ describe('role matrix', () => {
   /** Renders a patient-file component and reports which of its buttons exist. */
   async function render<T>(type: Type<T>, role: AccessRole, setup: (c: T) => void = () => undefined, extra: Type<unknown>[] = []): Promise<{ el: HTMLElement; http: HttpTestingController; fixture: ComponentFixture<T> }> {
     await TestBed.configureTestingModule({
-      providers: [providePermissions(role)],
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterTestingModule],
-      declarations: [type, ...extra, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [type, ...extra, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterTestingModule],
+    providers: [providePermissions(role), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     const fixture = TestBed.createComponent(type);
     setup(fixture.componentInstance);
     fixture.detectChanges();

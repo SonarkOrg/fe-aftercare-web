@@ -1,4 +1,4 @@
-import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -18,7 +18,7 @@ describe('StaffAuthInterceptor', () => {
     getAccessToken = jasmine.createSpy('getAccessToken').and.returnValue(of('tok-123'));
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         { provide: StaffAuth, useValue: { getAccessToken } },
         { provide: HTTP_INTERCEPTORS, useClass: StaffAuthInterceptor, multi: true }

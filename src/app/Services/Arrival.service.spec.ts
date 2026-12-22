@@ -1,8 +1,9 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
 import { arrivalRow, arrivals } from '../testing/fixtures';
 import { ArrivalService } from './Arrival.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('ArrivalService', () => {
   let service: ArrivalService;
@@ -10,7 +11,7 @@ describe('ArrivalService', () => {
   const api = environment.apiUrl;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     service = TestBed.inject(ArrivalService);
     http = TestBed.inject(HttpTestingController);
   });

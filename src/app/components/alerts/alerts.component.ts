@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AlertService } from '../../Services/Alert.service';
 import { ApiErrorsService } from '../../i18n/api-errors';
 import { I18nService } from '../../i18n/i18n.service';
@@ -8,8 +8,10 @@ export type SeverityFilter = 'all' | AlertSeverity;
 export type TypeFilter = 'all' | 'answers' | 'missed';
 
 @Component({
-  selector: 'app-alerts',
-  templateUrl: './alerts.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-alerts',
+    templateUrl: './alerts.component.html',
+    standalone: false
 })
 export class AlertsComponent implements OnInit {
   alerts: Alert[] = [];

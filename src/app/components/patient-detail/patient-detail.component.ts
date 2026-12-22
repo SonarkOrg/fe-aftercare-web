@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, QueryList, ViewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { NotificationService } from '../../Services/Notification.service';
@@ -58,8 +58,10 @@ const TAB_PERMISSION: Partial<Record<ProfileTab, Permission>> = {
 export interface ChartSpec { linkId: string; label: TKey; unit: string; domain: [number, number] | 'auto'; points: SeriesPoint[]; threshold: number | null }
 
 @Component({
-  selector: 'app-patient-detail',
-  templateUrl: './patient-detail.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-detail',
+    templateUrl: './patient-detail.component.html',
+    standalone: false
 })
 export class PatientDetailComponent implements OnInit, OnDestroy {
   patientId = 0;

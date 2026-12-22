@@ -129,8 +129,8 @@ describe('week-bars geometry', () => {
 
   it('describes the chart and exposes a table row per week', () => {
     const m = computeWeekBars({ categories: cats(2), series: two(2, 1, 2), unit: '', max: 'auto', title: 'Alerts per week' }, 560, text);
-    expect(m.desc).toBe('Alerts per week, 7 Sept to 20 Sept: 2 high, 4 medium');
-    expect(m.rows).toEqual([{ label: '7 Sept to 13 Sept', values: ['1', '2'] }, { label: '14 Sept to 20 Sept', values: ['1', '2'] }]);
+    expect(m.desc).toBe('Alerts per week, 7 Sep to 20 Sep: 2 high, 4 medium');
+    expect(m.rows).toEqual([{ label: '7 Sep to 13 Sep', values: ['1', '2'] }, { label: '14 Sep to 20 Sep', values: ['1', '2'] }]);
   });
 
   it('handles an empty range', () => {

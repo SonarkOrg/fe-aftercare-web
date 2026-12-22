@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 
 export type BoxKey = 'up' | 'down' | 'enter' | 'shiftEnter' | 'tab';
 
@@ -7,8 +7,10 @@ export type BoxKey = 'up' | 'down' | 'enter' | 'shiftEnter' | 'tab';
  * `localStorage` or the title. The only `.focus()` in the front-desk module is the one below.
  */
 @Component({
-  selector: 'app-arrival-box',
-  templateUrl: './arrival-box.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-arrival-box',
+    templateUrl: './arrival-box.component.html',
+    standalone: false
 })
 export class ArrivalBoxComponent {
   @Input() value = '';

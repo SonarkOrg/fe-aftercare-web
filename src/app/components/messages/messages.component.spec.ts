@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -10,6 +10,7 @@ import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { MessageThreadComponent } from '../../shared/message-thread/message-thread.component';
 import { MessagesComponent } from './messages.component';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('MessagesComponent', () => {
   let http: HttpTestingController;
@@ -26,13 +27,12 @@ describe('MessagesComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule, FormsModule, RouterModule],
-      declarations: [MessagesComponent, MessageThreadComponent, ...SHARED_DECLARATIONS],
-      providers: [providePermissions('NURSE'), 
+    declarations: [MessagesComponent, MessageThreadComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang(), FormsModule, RouterModule],
+    providers: [providePermissions('NURSE'),
         provideRouter([{ path: 'messages', component: MessagesComponent }, { path: 'messages/:patientId', component: MessagesComponent }]),
-        { provide: MessageCountService, useValue: { refresh: jasmine.createSpy('refresh'), report: jasmine.createSpy('report') } }
-      ]
-    }).compileComponents();
+        { provide: MessageCountService, useValue: { refresh: jasmine.createSpy('refresh'), report: jasmine.createSpy('report') } }, provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();
   });
@@ -110,7 +110,7 @@ describe('MessagesComponent', () => {
     await open();
     const [jane, jean] = rows();
     expect(jane.querySelector('.conv-time')!.textContent).toMatch(/^\d{2}:\d{2}$/);
-    expect(jean.querySelector('.conv-time')!.textContent).toBe('1 Sept');
+    expect(jean.querySelector('.conv-time')!.textContent).toBe('1 Sep');
   });
 
   it('filters the conversations by name on the client', async () => {

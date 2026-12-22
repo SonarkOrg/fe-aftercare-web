@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { QuestionnaireDefinitionService } from '../../Services/QuestionnaireDefinition.service';
 import { QuestionnaireDefinition } from '../../models/questionnaire-definition.model';
 import { questionnaireTitle } from '../../i18n/content';
@@ -6,8 +6,10 @@ import { enumKey } from '../../i18n/enum-key';
 import { I18nService } from '../../i18n/i18n.service';
 
 @Component({
-  selector: 'app-questionnaires',
-  templateUrl: './questionnaires.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-questionnaires',
+    templateUrl: './questionnaires.component.html',
+    standalone: false
 })
 export class QuestionnairesComponent implements OnInit {
   definitions: QuestionnaireDefinition[] = [];

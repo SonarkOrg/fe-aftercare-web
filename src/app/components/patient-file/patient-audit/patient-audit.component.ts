@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { AuditService } from '../../../Services/Audit.service';
 import { enumKey } from '../../../i18n/enum-key';
 import { fmtDate } from '../../../i18n/format';
@@ -8,8 +8,10 @@ import { AuditEvent } from '../../../models/audit.model';
 export const AUDIT_PAGE_SIZE = 50;
 
 @Component({
-  selector: 'app-patient-audit',
-  templateUrl: './patient-audit.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-audit',
+    templateUrl: './patient-audit.component.html',
+    standalone: false
 })
 export class PatientAuditComponent implements OnInit {
   @Input() patientId = 0;

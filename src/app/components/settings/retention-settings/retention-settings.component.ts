@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { PatientDestructionService } from '../../../Services/PatientDestruction.service';
 import { Destruction, DESTRUCTION_COUNT_KEYS, DestructionCounts } from '../../../models/patient-destruction.model';
 import { enumKey } from '../../../i18n/enum-key';
@@ -39,8 +39,10 @@ export const COUNT_ROWS: { key: keyof RetentionCounts; label: TKey }[] = [
 export const PRIVACY_NOTICE: TKey = 'settings.ret.notice';
 
 @Component({
-  selector: 'app-retention-settings',
-  templateUrl: './retention-settings.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-retention-settings',
+    templateUrl: './retention-settings.component.html',
+    standalone: false
 })
 export class RetentionSettingsComponent implements OnInit {
   readonly fields = RETENTION_FIELDS;

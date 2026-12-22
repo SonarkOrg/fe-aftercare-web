@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { Component, ElementRef, EventEmitter, HostListener, Inject, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostListener, Inject, Input, OnDestroy, OnInit, Output, ViewChild, DOCUMENT, ChangeDetectionStrategy } from '@angular/core';
 import { take } from 'rxjs';
 import { SettingsService } from '../../../Services/Settings.service';
 import { NotificationService } from '../../../Services/Notification.service';
@@ -38,8 +37,10 @@ const EMAIL = /^[^\s@]+@[^\s@]+$/;
 
 /** Drawer to edit a patient's demographics and contact details. The server replaces the whole record, so the full patient is sent. */
 @Component({
-  selector: 'app-patient-edit',
-  templateUrl: './patient-edit.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-patient-edit',
+    templateUrl: './patient-edit.component.html',
+    standalone: false
 })
 export class PatientEditComponent implements OnInit, OnDestroy {
   @Input() patient!: Patient;

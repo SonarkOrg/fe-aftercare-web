@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Inject, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, Inject, OnDestroy, OnInit, Optional, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Observable, Subscription, combineLatest, filter, map } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -16,9 +16,11 @@ import { PageTitleService } from './page-title.service';
 interface NavItem { label: TKey; link: string; icon: IconName; badge?: 'alerts' | 'messages'; permission?: Permission }
 
 @Component({
-  selector: 'app-shell',
-  templateUrl: './shell.component.html',
-  styleUrl: './shell.component.css'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-shell',
+    templateUrl: './shell.component.html',
+    styleUrl: './shell.component.css',
+    standalone: false
 })
 export class ShellComponent implements OnInit, OnDestroy {
   readonly items: NavItem[] = [

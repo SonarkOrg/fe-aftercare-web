@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../environments/environment';
 import { AccessLinkService } from './AccessLink.service';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 describe('AccessLinkService (PRIV-A-06 contract)', () => {
   const api = environment.apiUrl;
@@ -9,7 +10,7 @@ describe('AccessLinkService (PRIV-A-06 contract)', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [HttpClientTestingModule] });
+    TestBed.configureTestingModule({ imports: [], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     svc = TestBed.inject(AccessLinkService);
     http = TestBed.inject(HttpTestingController);
   });

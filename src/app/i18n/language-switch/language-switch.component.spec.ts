@@ -1,10 +1,11 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { me } from '../../testing/fixtures';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
 import { I18nService } from '../i18n.service';
 import { LanguageSwitchComponent } from './language-switch.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 class Testable extends LanguageSwitchComponent {
   reloads = 0;
@@ -19,7 +20,7 @@ describe('LanguageSwitchComponent', () => {
 
   function setup(mode: 'profile' | 'local', lang: 'fr' | 'en' = 'fr') {
     localStorage.removeItem('aftercare.staffLang');
-    TestBed.configureTestingModule({ declarations: [Testable], imports: [I18nTestingModule.forLang(lang), HttpClientTestingModule] });
+    TestBed.configureTestingModule({ declarations: [Testable], imports: [I18nTestingModule.forLang(lang)], providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     fixture = TestBed.createComponent(Testable);
     fixture.componentInstance.mode = mode;
     http = TestBed.inject(HttpTestingController);

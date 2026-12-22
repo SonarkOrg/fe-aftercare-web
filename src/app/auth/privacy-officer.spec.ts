@@ -1,13 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Observable, firstValueFrom } from 'rxjs';
 import { PAGE_ROUTES } from '../components/pages.module';
 import { AccessRole, Permission } from '../models/me.model';
 import { me, providePermissions, ROLE_PERMISSIONS } from '../testing/fixtures';
 import { Permissions } from './permissions.service';
 import { permissionGuard } from './permission.guard';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 /** PRIV-A-23: the privacy-officer grant is additive (AUDIT_READ only), so /privacy opens and /settings stays closed. */
 describe('privacy officer grant (additive AUDIT_READ + RESTRICTION_MANAGE)', () => {
@@ -21,16 +22,16 @@ describe('privacy officer grant (additive AUDIT_READ + RESTRICTION_MANAGE)', () 
 
   const open = (role: AccessRole, path: string): Promise<boolean | UrlTree> => {
     TestBed.configureTestingModule({
-      imports: [RouterTestingModule, HttpClientTestingModule],
-      providers: [providePermissions(role, { permissions: withGrant(role) })]
-    });
+    imports: [RouterTestingModule],
+    providers: [providePermissions(role, { permissions: withGrant(role) }), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+});
     const route = PAGE_ROUTES.find(r => r.path === path)!;
     return firstValueFrom(TestBed.runInInjectionContext(() => permissionGuard({ data: route.data } as unknown as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<boolean | UrlTree>);
   };
 
   for (const role of ROLES) {
     it(`${role} with the grant can use AUDIT_READ and nothing else is added`, () => {
-      TestBed.configureTestingModule({ imports: [HttpClientTestingModule], providers: [providePermissions(role, { permissions: withGrant(role) })] });
+      TestBed.configureTestingModule({ imports: [], providers: [providePermissions(role, { permissions: withGrant(role) }), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
       const perms = TestBed.inject(Permissions);
       expect(perms.can('AUDIT_READ')).toBeTrue();
       for (const p of ROLE_PERMISSIONS[role]) {
@@ -52,7 +53,7 @@ describe('privacy officer grant (additive AUDIT_READ + RESTRICTION_MANAGE)', () 
   });
 
   it('without the grant a NURSE is sent away from /privacy', async () => {
-    TestBed.configureTestingModule({ imports: [RouterTestingModule, HttpClientTestingModule], providers: [providePermissions('NURSE')] });
+    TestBed.configureTestingModule({ imports: [RouterTestingModule], providers: [providePermissions('NURSE'), provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()] });
     const route = PAGE_ROUTES.find(r => r.path === 'privacy')!;
     const r = await firstValueFrom(TestBed.runInInjectionContext(() => permissionGuard({ data: route.data } as unknown as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as Observable<boolean | UrlTree>);
     expect(r instanceof UrlTree ? TestBed.inject(Router).serializeUrl(r) : r).toBe('/forbidden');

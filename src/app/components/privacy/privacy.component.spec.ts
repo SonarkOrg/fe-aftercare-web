@@ -1,16 +1,28 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { PAGE_ROUTES } from '../pages.module';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
 import { PrivacyComponent } from './privacy.component';
 
-@Component({ selector: 'app-access-log', template: '<p class="log-stub">log</p>' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-access-log', template: '<p class="log-stub">log</p>',
+    standalone: false
+})
 class AccessLogStubComponent {}
 
-@Component({ selector: 'app-security-signals', template: '<p class="signals-stub">signals</p>' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-security-signals', template: '<p class="signals-stub">signals</p>',
+    standalone: false
+})
 class SecuritySignalsStubComponent {}
 
-@Component({ selector: 'app-communications-register', template: '<p class="register-stub">register</p>' })
+@Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-communications-register', template: '<p class="register-stub">register</p>',
+    standalone: false
+})
 class RegisterStubComponent {}
 
 describe('PrivacyComponent (wave-2 contract stub)', () => {

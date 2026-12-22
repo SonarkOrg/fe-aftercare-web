@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { QuestionnaireDefinitionService } from '../../Services/QuestionnaireDefinition.service';
 import { Lang } from '../../fhir/fhir.util';
@@ -11,8 +11,10 @@ import { QuestionnaireDefinitionDetail, RuleJson } from '../../models/questionna
 import { ChipSpec, severityChip } from '../../shared/status';
 
 @Component({
-  selector: 'app-questionnaire-detail',
-  templateUrl: './questionnaire-detail.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-questionnaire-detail',
+    templateUrl: './questionnaire-detail.component.html',
+    standalone: false
 })
 export class QuestionnaireDetailComponent implements OnInit {
   def: QuestionnaireDefinitionDetail | null = null;

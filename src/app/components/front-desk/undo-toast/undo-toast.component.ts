@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, ChangeDetectionStrategy } from '@angular/core';
 
 export interface ToastState {
   id: number; message: string; undoable: boolean;
@@ -13,8 +13,10 @@ export const TOAST_MS = 6000;
 
 /** The "arrival noted · undo" notice. The page owns the state; this component only shows it and times it out. */
 @Component({
-  selector: 'app-undo-toast',
-  templateUrl: './undo-toast.component.html'
+    changeDetection: ChangeDetectionStrategy.Eager,
+    selector: 'app-undo-toast',
+    templateUrl: './undo-toast.component.html',
+    standalone: false
 })
 export class UndoToastComponent implements OnChanges, OnDestroy {
   @Input() toast: ToastState | null = null;

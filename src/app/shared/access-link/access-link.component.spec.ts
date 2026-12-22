@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../environments/environment';
 import { I18nTestingModule } from '../../testing/i18n-testing.module';
 import { SHARED_DECLARATIONS } from '../../testing/shared-declarations';
 import { AccessLinkComponent } from './access-link.component';
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from '@angular/common/http';
 
 /** A-44: a successful copy of the plaintext link is reported to the API (audit ACCESS_LINK_CODE_COPIED). */
 describe('AccessLinkComponent copy report', () => {
@@ -15,9 +16,10 @@ describe('AccessLinkComponent copy report', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [I18nTestingModule.forLang(), HttpClientTestingModule],
-      declarations: [AccessLinkComponent, ...SHARED_DECLARATIONS]
-    }).compileComponents();
+    declarations: [AccessLinkComponent, ...SHARED_DECLARATIONS],
+    imports: [I18nTestingModule.forLang()],
+    providers: [provideHttpClient(withXhr(), withInterceptorsFromDi()), provideHttpClientTesting()]
+}).compileComponents();
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(AccessLinkComponent);
     component = fixture.componentInstance;
